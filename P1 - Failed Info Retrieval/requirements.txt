@@ -9,8 +9,11 @@ The application supports information retrieval only; engineers retain
 responsibility for all failure and root-cause decisions.
 
 RUNTIME REQUIREMENTS
-- Windows with Windows PowerShell 5.1 or later.
-	- powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\server.ps1
+- Windows with Windows PowerShell 5.1 or later, or macOS with its built-in
+  Perl 5. The start.cmd launcher detects the operating system and loads
+  server.ps1 on Windows or server.pl on macOS.
+	- Windows: double-click start.cmd, or run .\start.cmd
+	- macOS: sh start.cmd
 - A modern browser with JavaScript enabled.
 - Local access to http://127.0.0.1:5080/ (or a configured local port).
 	- Open the browser and insert the randomly generated password from the command prompt. 
