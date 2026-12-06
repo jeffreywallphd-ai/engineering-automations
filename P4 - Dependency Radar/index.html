@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dependency Radar</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidenav" id="sidenav" aria-label="Project navigation">
+    <div class="proj">
+      <div class="proj-icon" id="projIcon">OC</div>
+      <div class="proj-text"><div class="proj-name" id="projName">Project</div><div class="proj-type">Software project</div></div>
+    </div>
+    <nav>
+      <div class="nav-group">Planning</div>
+      <a href="#/board" data-view="board"><svg viewBox="0 0 20 20"><rect x="2.5" y="3" width="4" height="14" rx="1"/><rect x="8" y="3" width="4" height="9" rx="1"/><rect x="13.5" y="3" width="4" height="11" rx="1"/></svg>Board</a>
+      <a href="#/timeline" data-view="timeline"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="8" height="3" rx="1"/><rect x="6" y="8.5" width="9" height="3" rx="1"/><rect x="10" y="13" width="7.5" height="3" rx="1"/></svg>Timeline</a>
+      <a href="#/list" data-view="list"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>List</a>
+      <div class="nav-group">Dependency Radar</div>
+      <a href="#/impact" data-view="impact"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke-width="1.6"/><circle cx="10" cy="10" r="3.5" fill="none" stroke-width="1.6"/><path d="M10 10l5-4" stroke-width="1.8" stroke-linecap="round"/></svg>Impact analysis</a>
+      <a href="#/checks" data-view="checks"><svg viewBox="0 0 20 20"><path d="M10 3l7.5 13h-15z" fill="none" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8v4" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14.2" r=".9"/></svg>Data checks <span class="count" id="checksCount"></span></a>
+      <a href="#/tests" data-view="tests"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Test scenarios <span class="count" id="testsCount"></span></a>
+      <a href="#/inbox" data-view="inbox"><svg viewBox="0 0 20 20"><path d="M5 14.5V9a5 5 0 0110 0v5.5l1.5 1.5h-13zM8.2 17.5a2 2 0 003.6 0" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>Notifications <span class="count" id="inboxCount"></span></a>
+    </nav>
+    <div class="side-foot">
+      <label class="side-btn">Load workbook (.xlsx)<input type="file" id="fileInput" accept=".xlsx,.xls" hidden></label>
+      <button class="side-btn" id="resetData">Reset to sample data</button>
+      <div class="muted small" id="sourceName"></div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open navigation"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button>
+      <div>
+        <div class="crumbs"><span>Projects</span> / <span id="crumbProject">Project</span></div>
+        <h1 id="viewTitle">Board</h1>
+      </div>
+      <div class="asof" id="asOf"></div>
+      <a class="icon-btn bell" id="bell" href="#/inbox" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 20 20"><path d="M5 14.5V9a5 5 0 0110 0v5.5l1.5 1.5h-13zM8.2 17.5a2 2 0 003.6 0" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="bell-count" id="bellCount"></span></a>
+    </header>
+
+    <div class="simbar" id="simbar"></div>
+
+    <div class="toolbar" id="filterBar">
+      <div class="search"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5" fill="none" stroke-width="1.8"/><path d="M13 13l4 4" stroke-width="1.8" stroke-linecap="round"/></svg><input type="search" id="q" placeholder="Search tasks" aria-label="Search tasks"></div>
+      <div class="avatars" id="ownerFilter" aria-label="Filter by owner"></div>
+      <select id="teamFilter" aria-label="Filter by team"><option value="">All teams</option></select>
+      <select id="groupBy" aria-label="Group board by"><option value="none">Group: none</option><option value="stage">Group: stage</option><option value="team">Group: team</option></select>
+      <button class="chip-toggle" id="impactOnly" aria-pressed="false">Only affected tasks</button>
+      <button class="btn link" id="clearFilters" hidden>Clear filters</button>
+      <span class="spacer"></span>
+      <button class="btn small ghost" id="restoreStatus" hidden title="Undo status changes made on the board">Restore statuses</button>
+      <button class="btn small ghost" id="resetTodo" title="Move every task back to To do">Reset all to To do</button>
+    </div>
+
+    <main>
+      <!-- BOARD -->
+      <section class="view" id="view-board">
+        <div class="legend board-legend" aria-label="Board legend">
+          <span><i class="sw sw-delayed"></i>Delayed (from a delay option)</span>
+          <span><i class="sw sw-edge" style="--c:var(--source)"></i>Simulated delay</span>
+          <span><i class="sw sw-edge" style="--c:var(--will)"></i>Will slip</span>
+          <span><i class="sw sw-edge" style="--c:var(--possible)"></i>Absorbed by slack</span>
+          <span><b class="mono">2↑ 1↓</b>&nbsp;blocked by 2 · blocks 1</span>
+          <span class="muted">Hover a card to see its links. Drag a card to change its status.</span>
+        </div>
+        <div class="board-scroll" id="board"></div>
+      </section>
+
+      <!-- TIMELINE -->
+      <section class="view" id="view-timeline">
+        <div class="card"><div class="row between wrap"><p class="muted nomargin">Bars show forecast dates, including any delays you add. The thin bar is the baseline. Click a task to open it.</p><div class="legend" id="legend"></div></div>
+        <div class="gantt-wrap" id="gantt"></div></div>
+      </section>
+
+      <!-- LIST -->
+      <section class="view" id="view-list">
+        <div class="card flush"><div class="table-wrap"><table id="listTable"></table></div></div>
+        <details class="card"><summary><h2>Dependencies and handoffs</h2></summary><div class="table-wrap"><table id="depTable"></table></div></details>
+      </section>
+
+      <!-- IMPACT -->
+      <section class="view" id="view-impact">
+        <div class="impact-grid">
+          <aside class="card controls">
+            <h2>Delays to simulate</h2>
+            <p class="muted small nomargin">Pick a delay set in the bar at the top, load a test scenario, or add delays below.</p>
+            <div class="row gap wrap"><button class="btn small ghost" id="clearDelays">Clear all delays</button></div>
+            <label class="field">Or load a test scenario
+              <select id="scenarioSelect"><option value="">Choose scenario…</option></select>
+            </label>
+            <div class="divider"></div>
+            <label class="field">Task<select id="taskSelect"></select></label>
+            <div class="row gap">
+              <label class="field grow">Delay type<select id="delayType"><option value="finish">Finishes later</option><option value="start">Starts later</option></select></label>
+              <label class="field days">Workdays<input type="number" id="delayDays" min="1" max="200" value="5"></label>
+            </div>
+            <button class="btn full" id="addDelay">Add delay</button>
+            <ul class="delay-list" id="delayList"></ul>
+            <div class="divider"></div>
+            <label class="check"><input type="checkbox" id="useNotes"> <span>Also use dependencies found in task Notes <span class="muted" id="notesCount"></span></span></label>
+            <p class="muted small">Recommendations only. Owners confirm each impact and approve any schedule change.</p>
+          </aside>
+          <div class="results">
+            <div class="kpis" id="kpis"></div>
+            <div id="warnings"></div>
+            <div class="card">
+              <div class="row between wrap">
+                <h2>Alerts</h2>
+                <div class="row gap wrap">
+                  <div class="seg" id="alertFilter"><button data-f="all" class="active">All</button><button data-f="will">Will slip</button><button data-f="possible">Absorbed by slack</button></div>
+                  <button class="btn small ghost" id="showOnBoard">Show on board</button>
+                </div>
+              </div>
+              <div id="alerts"></div>
+            </div>
+            <details class="card"><summary><h2>Notifications sent to owners</h2></summary><div id="notifications"></div></details>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHECKS -->
+      <section class="view" id="view-checks">
+        <div class="card">
+          <p class="muted">Problems in the schedule itself that can hide or fake an impact: tasks planned to start before their predecessors finish, broken or circular IDs, and dependencies mentioned in Notes but missing from Predecessor IDs.</p>
+          <div id="checks"></div>
+        </div>
+      </section>
+
+      <!-- TESTS -->
+      <section class="view" id="view-tests">
+        <div class="card">
+          <p class="muted">Each planted scenario is run through the engine and compared with the expected impacts on the workbook's <em>Scenario Detail</em> sheet. <b>Hit</b>: expected and flagged. <b>Miss</b>: expected but not flagged. <b>False alert</b>: flagged but not expected. <b>Expected miss</b>: an impact the key says an IDs-only tool cannot see.</p>
+          <label class="check"><input type="checkbox" id="useNotesTests"> <span>Also use dependencies found in task Notes</span></label>
+          <div class="kpis" id="testKpis"></div>
+          <div id="tests"></div>
+        </div>
+      </section>
+
+      <!-- NOTIFICATIONS -->
+      <section class="view" id="view-inbox">
+        <div class="card">
+          <p class="muted">Each time a simulated delay affects downstream tasks, the owner of every affected task is sent a notification here automatically. Open one to mark it read. Notifications are kept in this browser only. (A production version would email them through a mail server; there wasn't time to build that into the prototype.)</p>
+          <div class="row gap wrap inbox-tools">
+            <select id="inboxOwner" aria-label="Show notifications for"></select>
+            <button class="chip-toggle" id="inboxUnread" aria-pressed="false">Unread only</button>
+            <span class="spacer"></span>
+            <button class="btn small ghost" id="inboxReadAll">Mark all as read</button>
+            <button class="btn small ghost" id="inboxClear">Delete all</button>
+          </div>
+          <div id="inboxList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ TASK DRAWER ============ -->
+  <aside class="drawer" id="drawer" aria-label="Task details" hidden></aside>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmBody">
+  <form method="dialog">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmBody"></p>
+    <div class="confirm-actions">
+      <button class="btn ghost" value="cancel" id="confirmCancel">Cancel</button>
+      <button class="btn" value="ok" id="confirmOk">OK</button>
+    </div>
+  </form>
+</dialog>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

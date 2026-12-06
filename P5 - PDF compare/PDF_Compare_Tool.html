@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Comparison</title>
+<style>
+  :root {
+    --ink: #1f2328; --muted: #57606a; --line: #d0d7de; --bg: #f6f8fa;
+    --red: #cf222e; --blue: #0550ae;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; }
+  header { padding-top: 24px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  h3 { font-size: 14px; margin: 18px 0 8px; }
+  h4 { font-size: 13px; margin: 0 0 6px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-top: 16px; }
+  .muted { color: var(--muted); }
+  .error { color: var(--red); margin: 4px 0; }
+  .drop { border: 2px dashed #8c959f; border-radius: 10px; padding: 18px; text-align: center; }
+  .drop.over { border-color: #0969da; background: #ddf4ff; }
+  .drop p { margin: 6px 0; }
+  .btn { display: inline-block; font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #1f883d; background: #1f883d; color: #fff; cursor: pointer; text-decoration: none; }
+  .btn.secondary { background: #f6f8fa; color: var(--ink); border-color: var(--line); }
+  .btn.small { padding: 1px 8px; font-size: 12px; }
+  div.small { font-size: 12px; margin-top: 3px; }
+  .sw-gray { background: rgb(150,150,150); }
+  .sw-amber { background: rgb(245,165,35); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+  input[type=file] { display: none; }
+  ul.files { list-style: none; margin: 12px 0 0; padding: 0; }
+  ul.files li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; }
+  .options label { margin-right: 22px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--bg); font-weight: 600; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .matrix th, .matrix td { text-align: center; }
+  .pairPicker { display: flex; gap: 16px; margin-bottom: 10px; flex-wrap: wrap; }
+  .pairView { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .textPanel { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; max-height: 360px; overflow: auto; font-size: 13px; line-height: 1.7; }
+  .pageMark { color: var(--muted); font-size: 12px; border-top: 1px dashed var(--line); margin-top: 6px; }
+  .del { color: var(--red); text-decoration: line-through; }
+  .ins { color: var(--blue); font-weight: 600; }
+  .group { display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .group img { width: 96px; height: 96px; object-fit: contain; border: 1px solid var(--line); background: #fff; flex: none; }
+  .group ul { margin: 6px 0 0; padding-left: 18px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin: 0 6px 0 16px; vertical-align: -1px; }
+  .sw:first-child { margin-left: 0; }
+  .sw-red { background: rgba(207, 34, 46, 0.35); }
+  .sw-orange { background: rgba(188, 76, 0, 0.4); }
+  .sw-green { background: rgba(26, 127, 55, 0.5); }
+  .sw-purple { background: #8250df; }
+  .badge-warn { display: inline-block; padding: 0 6px; border-radius: 8px; background: #ffebe9; color: var(--red); font-size: 12px; font-weight: 600; }
+  .legend { margin: 10px 0; }
+  .options p { margin: 10px 0; }
+  .diagramTable { max-height: 480px; overflow: auto; }
+  .diagramTable th { position: sticky; top: 0; }
+  .viewerBar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 0; }
+  .viewerBar .pos { font-weight: 600; }
+  .viewerGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; margin: 6px 0 16px; }
+  .viewerPanel { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; }
+  .viewerPanel h4 { margin: 0; padding: 6px 8px; background: var(--bg); font-size: 12px; }
+  .viewerPanel h4 span { font-weight: 400; color: var(--muted); }
+  .viewerPanel .note { margin: 0; padding: 4px 8px; font-size: 12px; color: var(--muted); }
+  .viewerPanel canvas { display: block; width: 100%; }
+  .viewerSlot { overflow: auto; max-height: 75vh; }
+  tr.viewerCurrent td { background: #f3e8ff; }
+  .viewerRegions { font-size: 12px; margin: 0 0 6px; }
+  .viewerRegions .regionHead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .viewerRegions .regionGroup { margin: 2px 0; }
+  .regionChip { display: inline-flex; align-items: center; gap: 2px; margin: 2px 4px 2px 0; padding: 1px 6px; border: 1px solid rgb(130, 80, 223); border-radius: 10px; color: rgb(90, 50, 170); cursor: pointer; }
+  .regionChip.dismissed { border-color: var(--line); color: var(--muted); text-decoration: line-through; }
+  @media (max-width: 800px) { .pairView { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>PDF Comparison</h1>
+  <p class="muted">Load up to 8 PDFs to compare their text and images, or visually compare wiring diagrams or engineering drawings, then download a merged PDF. Everything runs in this browser page: no files are uploaded and no network requests are made.</p>
+</header>
+
+<section class="card">
+  <h2>1. Load PDFs</h2>
+  <div id="drop" class="drop">
+    <p>Drag PDF files here, or <label class="btn secondary">choose files<input type="file" id="fileInput" accept="application/pdf,.pdf" multiple></label></p>
+    <p class="muted" id="countHint"></p>
+  </div>
+  <ul class="files" id="fileList"></ul>
+  <div id="loadMessages"></div>
+</section>
+
+<section class="card">
+  <h2>2. Options and compare</h2>
+  <div class="options">
+    <p><label>Comparison mode
+      <select id="mode">
+        <option value="standard">Text and embedded images</option>
+        <option value="wiring">Wiring diagrams (visual)</option>
+        <option value="drawing">Engineering drawings (visual, auto-aligned)</option>
+      </select>
+    </label></p>
+    <div id="standardOptions">
+    <label>Image matching
+      <select id="strictness">
+        <option value="strict">Strict</option>
+        <option value="balanced" selected>Balanced (default)</option>
+        <option value="loose">Loose</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="caseSensitive"> Case-sensitive text</label>
+    <label title="Treats text as the same when only formatting differs: spacing around punctuation (12.34mm vs 12.34 mm), curly vs straight quotes, dash and ligature variants, bullets, words hyphenated across a line break, and passages that only moved to a different place in the reading order."><input type="checkbox" id="ignoreFormattingText" checked> Ignore formatting-only text differences</label>
+    </div>
+    <div id="wiringOptions" hidden>
+      <p><label>Reference PDF <select id="wiringReference"></select></label>
+      <label>Reference pages <input type="text" id="wiringPages" placeholder="All pages, or 1-10, 15"></label></p>
+      <p><label><input type="checkbox" id="ignoreTitle" checked> Ignore bottom 8% of each page (title block)</label></p>
+      <div id="drawingOptions" hidden>
+        <p><label>Line tolerance
+          <select id="drawingTolerance">
+            <option value="2">Tight (2 px): catch small changes, more noise</option>
+            <option value="3" selected>Normal (3 px)</option>
+            <option value="5">Loose (5 px): ignore line-weight and font differences</option>
+          </select></label>
+        <label><input type="checkbox" id="ignoreRed" checked> Ignore red stamps and watermarks (e.g. SUPERSEDED)</label>
+        <label><input type="checkbox" id="localAlign" checked> Follow views that moved on the sheet</label>
+        <label title="Same content drawn slightly differently is shown in amber and not flagged: identical words or dimensions (on both text layers) in a different font, size, spacing or nearby position, and line work that matches after a small nudge (line weight, rendering, small offsets)."><input type="checkbox" id="ignoreFormatting" checked> Ignore formatting-only differences</label></p>
+        <p class="muted">Each other PDF is compared with the reference revision. Pages can differ in size, margins, scale and rotation: each page is aligned to the reference automatically using the drawing border and line work, and when "Follow views" is on, views that were moved on the sheet are aligned locally. Lines with no counterpart within the tolerance are shown red (only in the reference) or green (only in the other file). Words, dimensions and notes are also compared when both pages have a text layer. Pages are paired by appearance (and text when every file has a text layer).</p>
+      </div>
+      <p class="muted" id="wiringHelp">Each other PDF is compared with the reference. For these schematics, sheets are paired by their title-block diagram ID and, when needed, title. Pages without a matching ID are paired with the most similar reference page by content. Large documents can take several minutes; enter a page range to start smaller.</p>
+    </div>
+  </div>
+  <p class="muted">Options apply the next time you click Compare. At least two PDFs are needed.</p>
+  <button class="btn" id="compareBtn" disabled>Compare</button>
+  <button class="btn secondary" id="cancelCompare" hidden>Cancel comparison</button>
+  <p class="muted" id="progress"></p>
+</section>
+
+<section class="card" id="results" hidden>
+  <h2>3. Results</h2>
+
+  <div id="standardResults">
+  <h3>Files</h3>
+  <div id="fileSummary"></div>
+
+  <h3>Text similarity</h3>
+  <p class="muted" id="textNotice"></p>
+  <div id="matrix"></div>
+
+  <h3>Side-by-side text</h3>
+  <div id="pairPicker" class="pairPicker">
+    <label>File A <select id="pairA"></select></label>
+    <label>File B <select id="pairB"></select></label>
+  </div>
+  <div id="pairView" class="pairView">
+    <div><h4 id="titleA"></h4><div id="textA" class="textPanel"></div></div>
+    <div><h4 id="titleB"></h4><div id="textB" class="textPanel"></div></div>
+  </div>
+
+  <h3>Similar images</h3>
+  <div id="imageGroups"></div>
+  </div>
+
+  <div id="wiringResults" hidden>
+    <h3 id="wiringHeading">Wiring diagram comparison</h3>
+    <p class="muted" id="wiringSummary"></p>
+    <h4>Difference viewer</h4>
+    <div class="viewerBar">
+      <button class="btn secondary small" id="viewerPrev" title="Previous difference (P)">&lsaquo; Previous difference</button>
+      <button class="btn small" id="viewerNext" title="Next difference (N)">Next difference &rsaquo;</button>
+      <span class="pos" id="viewerPos"></span>
+      <label>Zoom <select id="viewerZoom"><option value="1">Fit</option><option value="2">200%</option><option value="3">300%</option></select></label>
+      <button class="btn secondary small" id="viewerRestoreAll" disabled title="Bring back every dismissed difference">Restore all dismissed</button>
+    </div>
+    <p class="muted">Each step moves every PDF to the page paired with the next reference sheet that has differences. Purple boxes mark the differing areas; when zoomed, each panel scrolls to its first box. Keys: N = next, P = previous. Use View in the table to open any sheet. To dismiss a difference that doesn't matter, click its purple box (on any page) or untick its number below; it disappears from every page, the counts, the navigation and the merged PDF. Tick it again or use Restore to bring it back.</p>
+    <div class="viewerRegions" id="viewerRegions"></div>
+    <div class="viewerGrid" id="viewerGrid"></div>
+    <div class="diagramTable" id="wiringTable"></div>
+  </div>
+
+  <div id="alignmentResults"></div>
+
+  <h3>Merged PDF</h3>
+  <p><label>Layout <select id="mergeLayout">
+    <option value="side">Side by side: the matching page of every PDF on one sheet, page for page</option>
+    <option value="sequential">Sequential: each PDF in full, one after another</option>
+  </select></label></p>
+  <p class="muted">The summary and page-order report come first. Side by side: one sheet per reference page, showing the reference page and the most similar page of each other PDF with differences highlighted; out-of-order pages have a red frame. Pages that match no reference page follow at the end, marked NOT IN REFERENCE, with similar pages from different PDFs on the same sheet and compared with each other. Sequential: each loaded PDF follows in the order listed, labeled and marked with the differences.</p>
+  <p class="legend muted" id="standardLegend">
+    <span class="sw sw-red"></span>Red: text not found in the other file(s), or an image that matches no image in another file
+    <span class="sw sw-orange"></span>Orange: text shared by some, but not all, files
+    <span class="sw sw-green"></span>Green: image that matches an image in another file
+  </p>
+  <p class="legend muted" id="wiringLegend" hidden><span class="sw sw-purple"></span>Purple boxes: approximate regions with visible differences relative to the reference. Unpaired sheets are reported, not marked as unchanged. Merged pages are labeled when not compared or only partly compared.</p>
+  <p class="legend muted" id="drawingLegend" hidden><span class="sw sw-purple"></span>Purple boxes: regions with differences.
+    <span class="sw sw-red"></span>Red: lines only in the reference
+    <span class="sw sw-green"></span>Green: lines only in the compared file
+    <span class="sw sw-gray"></span>Grey: unchanged
+    <span class="sw sw-amber"></span>Amber: same content, only formatting differs (not flagged). The merged PDF ends with one aligned overlay page per compared drawing.</p>
+  <button class="btn" id="mergeBtn">Download merged PDF</button>
+  <a class="btn secondary" id="mergedLink" hidden download="pdf-comparison-merged.pdf">Download again</a>
+  <span class="muted" id="mergeStatus"></span>
+</section>
+
+<section class="card">
+  <h2>Notes</h2>
+  <ul>
+    <li>Text is read from each PDF's text layer in content-stream order and compared word by word. Matching is case-insensitive unless you choose otherwise. Similarity = 2 x matching words / (words in A + words in B). With "Ignore formatting-only text differences" on, words are compared on their letters, digits and symbols, so spacing around punctuation, quote, dash and ligature variants, bullets and words hyphenated across a line break do not count, and a passage of 4 or more words found in both files but in a different reading-order position counts as matching.</li>
+    <li>Each image placement is fingerprinted with an exact pixel hash, plus a perceptual hash, mean color, and aspect ratio for near matches. Images smaller than 16 px, and nearly uniform images such as plain backgrounds, match only exactly. Only matches across different files count.</li>
+    <li>Scanned pages have no text layer. Standard mode compares embedded images; wiring mode compares their rendered appearance. OCR is not included.</li>
+    <li>Image masks are not matched. PDFs that need a password are rejected. Encrypted PDFs that can be read are compared but left out of the merged copy.</li>
+    <li>Wiring mode compares rendered page appearance, including vector lines, symbols, text and images. It does not interpret electrical connectivity or establish that a circuit is safe or equivalent. Repositioning, formatting and rasterization can produce false differences; very small changes can be missed. Inspect the original drawings and the paired sheet IDs.</li>
+    <li>Engineering drawing mode renders each page, aligns it to the reference page (scale and offset fitted to the drawing border, refined on the line work; moved views are followed locally), and compares the line work with a tolerance. It handles different page sizes, margins, rotation and vector or scanned drawings. It does not interpret dimensions, tolerances or GD&amp;T; with "Ignore formatting-only differences" on, the same words and dimensions on both text layers in a different font, size, spacing or nearby position, and line work that matches after a small nudge, are shown in amber and not flagged. Without a text layer on both pages, restyled or moved text and hatching changes from a different CAD system can still appear as differences (there is no OCR). A view moved by more than about 10% of the sheet is reported as removed and added. When both pages have a text layer, words and dimension values present on only one page are listed. Inspect the original drawings before relying on the result.</li>
+    <li>Page matching: in text-and-image mode the first loaded PDF is the reference; in wiring mode the chosen reference PDF is. Every other PDF's pages are matched to the most similar reference page (wiring sheet IDs first, then shared words and images), so reordered, inserted or removed pages are detected. Pages that match no reference page are grouped across the other PDFs by sheet ID (wiring) or content similarity, even when the reference lacks them. Pages with very little or repeated content can be matched less reliably.</li>
+    <li>Libraries used: pdf.js (PDF reading and rendering), pdf-lib (merged PDF), and jsdiff (word diff). They are in the lib folder next to this file.</li>
+  </ul>
+</section>
+</div>
+
+<script src="lib/pdf.min.js"></script>
+<script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';</script>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="lib/diff.min.js"></script>
+<script>
+const MAX_FILES = 8;
+const MAX_EDIT = 3000;
+const IMAGE_WAIT_MS = 4000;
+const THUMB_PX = 64;
+const MIN_MATCH_SIDE = 16;
+const ASPECT_TOLERANCE = 0.1;
+// Largest luminance spread (0-255) across the dHash cells for an image to count as uniform.
+const FLAT_RANGE = 8;
+const MATCH_LIMITS = {
+  strict: { hamming: 4, color: 12 },
+  balanced: { hamming: 10, color: 24 },
+  loose: { hamming: 16, color: 40 }
+};
+const IMG_GRAY_1BPP = 1;
+const IMG_RGB_24BPP = 2;
+const IMG_RGBA_32BPP = 3;
+const RED = [0.81, 0.13, 0.18];
+const ORANGE = [0.85, 0.38, 0];
+const GREEN = [0.1, 0.5, 0.22];
+const app = { files: [], nextId: 1, analysis: null, mergedUrl: null, busy: false, comparingWiring: false, cancelWiring: false };
+
+const el = (id) => document.getElementById(id);
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const pct = (v) => (100 * v).toFixed(1) + '%';
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const countOf = (arr, value) => { let n = 0; for (let i = 0; i < arr.length; i++) if (arr[i] === value) n++; return n; };
+const progress = (msg) => { el('progress').textContent = msg; };
+const pdfBytes = (buffer) => new Uint8Array(buffer.slice(0));
+
+function describeError(err) {
+  if (!err) return 'unknown error';
+  if (err.name === 'PasswordException') return 'password-protected, so it cannot be opened';
+  return err.message || String(err);
+}
+
+async function countPages(buffer) {
+  const head = new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 1024));
+  let text = '';
+  for (let i = 0; i < head.length; i++) text += String.fromCharCode(head[i]);
+  if (text.indexOf('%PDF-') < 0) throw new Error('not a PDF file');
+  const doc = await pdfjsLib.getDocument({ data: pdfBytes(buffer), disableFontFace: true, verbosity: 0 }).promise;
+  try {
+    if (doc.numPages === 0) throw new Error('the PDF has no pages');
+    return doc.numPages;
+  } finally {
+    await doc.destroy();
+  }
+}
+
+async function addFiles(fileList) {
+  if (app.busy) {
+    el('loadMessages').innerHTML = '<p class="error" data-busy>Wait for the current task to finish before changing the PDFs.</p>';
+    return;
+  }
+  const problems = [];
+  app.busy = true;
+  refreshFileUi();
+  for (const file of fileList) {
+    if (app.files.some((f) => f.name === file.name && f.size === file.size)) {
+      problems.push(`${file.name}: already added`);
+    } else if (app.files.length >= MAX_FILES) {
+      problems.push(`${file.name}: not added, the limit is ${MAX_FILES} PDFs`);
+    } else {
+      try {
+        const buffer = await file.arrayBuffer();
+        const pages = await countPages(buffer);
+        app.files.push({ id: app.nextId++, name: file.name, size: file.size, buffer, pages });
+      } catch (err) {
+        problems.push(`${file.name}: ${describeError(err)}`);
+      }
+    }
+  }
+  app.busy = false;
+  el('loadMessages').innerHTML = problems.map((m) => `<p class="error">${esc(m)}</p>`).join('');
+  changed();
+}
+
+function removeFile(id) {
+  if (app.busy) return;
+  app.files = app.files.filter((f) => f.id !== id);
+  el('loadMessages').innerHTML = '';
+  changed();
+}
+
+function changed() {
+  invalidateResults();
+  refreshFileUi();
+}
+
+function invalidateResults() {
+  app.analysis = null;
+  resetWiringViewer();
+  el('results').hidden = true;
+  el('mergeStatus').textContent = '';
+  el('mergedLink').hidden = true;
+  if (app.mergedUrl) {
+    URL.revokeObjectURL(app.mergedUrl);
+    app.mergedUrl = null;
+  }
+}
+
+function refreshFileUi() {
+  el('fileList').innerHTML = app.files.map((f, i) => `
+    <li><span><strong>${i + 1}.</strong> ${esc(f.name)} <span class="muted">${f.pages} page${f.pages === 1 ? '' : 's'}, ${(f.size / 1048576).toFixed(2)} MB</span></span>
+    <button class="btn secondary small" data-id="${f.id}"${app.busy ? ' disabled' : ''}>Remove</button></li>`).join('');
+  el('countHint').textContent = `${app.files.length} of ${MAX_FILES} PDFs loaded.`;
+  el('fileInput').disabled = app.busy;
+  el('compareBtn').disabled = app.busy || app.files.length < 2;
+  const ref = el('wiringReference');
+  const previous = ref.value;
+  ref.innerHTML = app.files.map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
+  if (app.files.some((f) => String(f.id) === previous)) ref.value = previous;
+  for (const id of ['mode', 'strictness', 'caseSensitive', 'wiringReference', 'wiringPages', 'ignoreTitle', 'mergeLayout', 'drawingTolerance', 'ignoreRed', 'localAlign', 'ignoreFormatting', 'ignoreFormattingText']) el(id).disabled = app.busy;
+  el('cancelCompare').hidden = !app.comparingWiring;
+  el('cancelCompare').disabled = app.cancelWiring;
+  if (!app.busy) el('loadMessages').querySelectorAll('[data-busy]').forEach((p) => p.remove());
+}
+
+async function runCompare() {
+  if (app.busy || app.files.length < 2) return;
+  app.busy = true;
+  const mode = el('mode').value;
+  app.comparingWiring = mode === 'wiring' || mode === 'drawing';
+  app.cancelWiring = false;
+  invalidateResults();
+  refreshFileUi();
+  try {
+    if (mode === 'wiring' || mode === 'drawing') {
+      const opts = { referenceId: Number(el('wiringReference').value), pages: el('wiringPages').value, ignoreTitle: el('ignoreTitle').checked };
+      if (mode === 'drawing') Object.assign(opts, { drawing: true, tolerance: Number(el('drawingTolerance').value) || 3,
+        ignoreRed: el('ignoreRed').checked, localAlign: el('localAlign').checked, ignoreFormatting: el('ignoreFormatting').checked });
+      app.analysis = await analyzeWiring(app.files.slice(), opts);
+      renderWiringResults(app.analysis);
+    } else {
+      const opts = { strictness: el('strictness').value, caseSensitive: el('caseSensitive').checked, ignoreFormatting: el('ignoreFormattingText').checked };
+      app.analysis = await analyze(app.files.slice(), opts);
+      renderResults();
+    }
+    const wiring = app.analysis.mode === 'wiring';
+    const drawing = wiring && !!app.analysis.opts.drawing;
+    el('standardResults').hidden = wiring;
+    el('wiringResults').hidden = !wiring;
+    el('wiringHeading').textContent = drawing ? 'Engineering drawing comparison' : 'Wiring diagram comparison';
+    el('standardLegend').hidden = wiring;
+    el('wiringLegend').hidden = !wiring || drawing;
+    el('drawingLegend').hidden = !drawing;
+    el('mergedLink').hidden = true;
+    el('mergeStatus').textContent = '';
+    el('results').hidden = false;
+    renderAlignment(app.analysis);
+    if (wiring) startWiringViewer(app.analysis, app.files.slice());
+    progress(`Comparison complete for ${app.files.length} PDFs.`);
+  } catch (err) {
+    if (err && err.name === 'WiringCancelled') progress('Comparison cancelled.');
+    else {
+      console.error(err);
+      progress('Comparison failed: ' + describeError(err));
+    }
+  } finally {
+    app.busy = false;
+    app.comparingWiring = false;
+    app.cancelWiring = false;
+    refreshFileUi();
+  }
+}
+
+async function analyze(files, opts) {
+  const result = { opts, files: [], instances: [], thumbByKey: new Map(), pairs: [], groups: [] };
+  for (let i = 0; i < files.length; i++) {
+    result.files.push(await readPdf(files[i], i, result));
+  }
+  await compareText(result);
+  await matchImages(result);
+  for (const f of result.files) {
+    f.matched = 0;
+    f.unmatched = 0;
+    for (const pl of f.placements) {
+      if (result.instances[pl.inst].linked) f.matched++;
+      else f.unmatched++;
+    }
+  }
+  result.alignment = await buildAlignment(result.files.map((f) => standardPageBags(f, result)), 0, null, null);
+  return result;
+}
+
+async function readPdf(src, index, result) {
+  const doc = await pdfjsLib.getDocument({ data: pdfBytes(src.buffer), disableFontFace: true, verbosity: 0 }).promise;
+  const info = { index, name: src.name, pages: doc.numPages, tokens: [], placements: [], unreadable: 0, masks: 0, skippedPages: [] };
+  try {
+    for (let p = 0; p < doc.numPages; p++) {
+      progress(`Reading ${src.name}: page ${p + 1} of ${doc.numPages}`);
+      try {
+        const page = await doc.getPage(p + 1);
+        const text = await page.getTextContent();
+        addTokens(info.tokens, text.items, p);
+        const ops = await page.getOperatorList();
+        await addPlacements(page, ops, p, info, result);
+        page.cleanup();
+      } catch (err) {
+        console.warn(`Page ${p + 1} of ${src.name} could not be fully read.`, err);
+        info.skippedPages.push(p + 1);
+      }
+      await tick();
+    }
+  } finally {
+    await doc.destroy();
+  }
+  return info;
+}
+
+function addTokens(tokens, items, pageIndex) {
+  let word = null;
+  let last = null;
+  const flush = () => {
+    if (!word) return;
+    const text = word.text.normalize('NFKC').replace(/\s+/g, '');
+    if (text) {
+      const span = (word.ex - word.sx) * Math.cos(word.a) + (word.ey - word.sy) * Math.sin(word.a);
+      tokens.push({ t: text, page: pageIndex, x: word.sx, y: word.sy, a: word.a, fs: word.fs, len: span > 0 ? span : word.fs * 0.5 * text.length, br: word.br });
+    }
+    word = null;
+  };
+  for (const item of items) {
+    const str = item.str;
+    if (typeof str !== 'string' || str.length === 0) continue;
+    const tm = item.transform;
+    const a = Math.atan2(tm[1], tm[0]);
+    const fs = Math.hypot(tm[2], tm[3]) || Math.abs(item.height) || 1;
+    const adv = item.width > 0 ? item.width / str.length : fs * 0.5;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    for (let k = 0; k < str.length; k++) {
+      if (/\s/.test(str[k])) {
+        flush();
+        continue;
+      }
+      const px = tm[4] + ca * adv * k, py = tm[5] + sa * adv * k;
+      const ex = px + ca * adv, ey = py + sa * adv;
+      let lineChange = false, gapBreak = false;
+      if (last) {
+        const dx = px - last.x, dy = py - last.y;
+        const along = dx * ca + dy * sa, across = -dx * sa + dy * ca;
+        lineChange = Math.abs(across) > 0.5 * fs;
+        gapBreak = lineChange || along > 0.25 * fs || along < -fs;
+      }
+      if (!word || gapBreak) {
+        flush();
+        word = { text: '', sx: px, sy: py, ex: px, ey: py, a, fs, br: lineChange };
+      }
+      word.text += str[k];
+      word.ex = ex;
+      word.ey = ey;
+      last = { x: ex, y: ey };
+    }
+  }
+  flush();
+}
+
+function loadPdfObject(page, id) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value || null);
+    };
+    const timer = setTimeout(() => finish(null), IMAGE_WAIT_MS);
+    try {
+      page.objs.get(id, finish);
+    } catch (err) {
+      finish(null);
+    }
+  });
+}
+
+async function addPlacements(page, opList, pageIndex, info, result) {
+  const { refs, masks } = walkImages(opList);
+  info.masks += masks;
+  const ids = [...new Set(refs.filter((r) => r.kind === 'obj').map((r) => r.id))];
+  const objects = await Promise.all(ids.map((id) => loadPdfObject(page, id)));
+  const instanceOf = new Map();
+  ids.forEach((id, k) => instanceOf.set(id, pushDecoded(result, info.index, pageIndex, decodeImage(objects[k]))));
+  const atlases = new Map();
+  for (const ref of refs) {
+    let inst;
+    if (ref.kind === 'obj') {
+      inst = instanceOf.get(ref.id);
+    } else if (ref.kind === 'inline') {
+      inst = pushDecoded(result, info.index, pageIndex, decodeImage(ref.img));
+    } else {
+      if (!atlases.has(ref.atlas)) atlases.set(ref.atlas, decodeImage(ref.atlas));
+      inst = pushDecoded(result, info.index, pageIndex, cropImage(atlases.get(ref.atlas), ref.entry));
+    }
+    if (inst >= 0) info.placements.push({ page: pageIndex, rect: ref.rect, inst });
+    else info.unreadable++;
+  }
+}
+
+function walkImages(opList) {
+  const OPS = pdfjsLib.OPS;
+  const refs = [];
+  let masks = 0;
+  let ctm = [1, 0, 0, 1, 0, 0];
+  const stack = [];
+  const add = (ref, m) => {
+    const rect = boxOf(m);
+    if (rect.w >= 0.5 && rect.h >= 0.5) {
+      ref.rect = rect;
+      refs.push(ref);
+    }
+  };
+  for (let i = 0; i < opList.fnArray.length; i++) {
+    const op = opList.fnArray[i];
+    const args = opList.argsArray[i] || [];
+    switch (op) {
+      case OPS.save:
+      case OPS.beginGroup:
+        stack.push(ctm);
+        break;
+      case OPS.paintFormXObjectBegin:
+        stack.push(ctm);
+        if (Array.isArray(args[0]) && args[0].length === 6) ctm = mul(args[0], ctm);
+        break;
+      case OPS.restore:
+      case OPS.endGroup:
+      case OPS.paintFormXObjectEnd:
+        if (stack.length) ctm = stack.pop();
+        break;
+      case OPS.transform:
+        ctm = mul(args, ctm);
+        break;
+      case OPS.paintImageXObject:
+        add({ kind: 'obj', id: args[0] }, ctm);
+        break;
+      case OPS.paintImageXObjectRepeat: {
+        const pos = args[3] || [];
+        for (let k = 0; k + 1 < pos.length; k += 2) {
+          add({ kind: 'obj', id: args[0] }, mul([args[1], 0, 0, args[2], pos[k], pos[k + 1]], ctm));
+        }
+        break;
+      }
+      case OPS.paintInlineImageXObject:
+        add({ kind: 'inline', img: args[0] }, ctm);
+        break;
+      case OPS.paintInlineImageXObjectGroup:
+        for (const entry of args[1] || []) {
+          add({ kind: 'group', atlas: args[0], entry }, entry.transform ? mul(entry.transform, ctm) : ctm);
+        }
+        break;
+      case OPS.paintImageMaskXObject:
+      case OPS.paintSolidColorImageMask:
+        masks++;
+        break;
+      case OPS.paintImageMaskXObjectGroup:
+        masks += Array.isArray(args[0]) ? Math.max(1, args[0].length) : 1;
+        break;
+      case OPS.paintImageMaskXObjectRepeat:
+        masks += Math.max(1, (args[5] || []).length / 2);
+        break;
+      default:
+        break;
+    }
+  }
+  return { refs, masks };
+}
+
+function mul(A, B) {
+  return [
+    A[0] * B[0] + A[1] * B[2],
+    A[0] * B[1] + A[1] * B[3],
+    A[2] * B[0] + A[3] * B[2],
+    A[2] * B[1] + A[3] * B[3],
+    A[4] * B[0] + A[5] * B[2] + B[4],
+    A[4] * B[1] + A[5] * B[3] + B[5]
+  ];
+}
+
+function boxOf(m) {
+  const xs = [m[4], m[0] + m[4], m[2] + m[4], m[0] + m[2] + m[4]];
+  const ys = [m[5], m[1] + m[5], m[3] + m[5], m[1] + m[3] + m[5]];
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+function decodeImage(obj) {
+  if (!obj) return null;
+  try {
+    const w = obj.width | 0, h = obj.height | 0;
+    if (w < 1 || h < 1) return null;
+    if (obj.bitmap) return { w, h, rgba: bitmapPixels(obj.bitmap, w, h) };
+    if (!obj.data) return null;
+    return { w, h, rgba: packedToRGBA(obj.data, w, h, obj.kind) };
+  } catch (err) {
+    return null;
+  }
+}
+
+function bitmapPixels(bitmap, w, h) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bitmap, 0, 0);
+  return ctx.getImageData(0, 0, w, h).data;
+}
+
+function inferKind(len, w, h) {
+  const n = w * h;
+  if (len >= n * 4) return IMG_RGBA_32BPP;
+  if (len >= n * 3) return IMG_RGB_24BPP;
+  if (len >= n) return 0;
+  return IMG_GRAY_1BPP;
+}
+
+function packedToRGBA(data, w, h, kind) {
+  const n = w * h;
+  if (kind === undefined || kind === null) kind = inferKind(data.length, w, h);
+  const out = new Uint8ClampedArray(n * 4);
+  if (kind === IMG_RGBA_32BPP) {
+    out.set(data.subarray(0, n * 4));
+  } else if (kind === IMG_RGB_24BPP) {
+    for (let i = 0, o = 0; i < n; i++, o += 4) {
+      out[o] = data[3 * i];
+      out[o + 1] = data[3 * i + 1];
+      out[o + 2] = data[3 * i + 2];
+      out[o + 3] = 255;
+    }
+  } else if (kind === IMG_GRAY_1BPP) {
+    const stride = (w + 7) >> 3;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const bit = (data[y * stride + (x >> 3)] >> (7 - (x & 7))) & 1;
+        const v = bit ? 255 : 0;
+        const o = (y * w + x) * 4;
+        out[o] = v;
+        out[o + 1] = v;
+        out[o + 2] = v;
+        out[o + 3] = 255;
+      }
+    }
+  } else {
+    for (let i = 0, o = 0; i < n; i++, o += 4) {
+      const v = data[i];
+      out[o] = v;
+      out[o + 1] = v;
+      out[o + 2] = v;
+      out[o + 3] = 255;
+    }
+  }
+  return out;
+}
+
+function cropImage(src, entry) {
+  if (!src || !entry) return null;
+  const x = Math.round(entry.x), y = Math.round(entry.y);
+  const w = Math.round(entry.w != null ? entry.w : entry.width);
+  const h = Math.round(entry.h != null ? entry.h : entry.height);
+  if (!(w >= 1 && h >= 1 && x >= 0 && y >= 0 && x + w <= src.w && y + h <= src.h)) return null;
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let r = 0; r < h; r++) {
+    const from = ((y + r) * src.w + x) * 4;
+    out.set(src.rgba.subarray(from, from + w * 4), r * w * 4);
+  }
+  return { w, h, rgba: out };
+}
+
+function pushDecoded(result, fileIndex, pageIndex, img) {
+  if (!img) return -1;
+  const f = imageFeatures(img.rgba, img.w, img.h);
+  if (!result.thumbByKey.has(f.exact)) result.thumbByKey.set(f.exact, f.thumb);
+  result.instances.push({
+    file: fileIndex, page: pageIndex, w: img.w, h: img.h, exact: f.exact,
+    lo: f.lo, hi: f.hi, flat: f.flat, mean: f.mean, ar: img.w / img.h,
+    small: Math.min(img.w, img.h) < MIN_MATCH_SIDE,
+    thumb: result.thumbByKey.get(f.exact), linked: false, exactLink: false
+  });
+  return result.instances.length - 1;
+}
+
+function imageFeatures(rgba, w, h) {
+  const exact = `${w}x${h}:${exactHash(rgba)}`;
+  const hashes = dhash(rgba, w, h);
+  return { exact, mean: meanColor(rgba, w, h), lo: hashes.lo, hi: hashes.hi, flat: hashes.flat, thumb: makeThumb(rgba, w, h) };
+}
+
+function exactHash(rgba) {
+  const words = new Uint32Array(rgba.buffer, rgba.byteOffset, rgba.byteLength >>> 2);
+  let h1 = 0x811c9dc5 | 0, h2 = 0x9747b28c | 0;
+  for (let i = 0; i < words.length; i++) {
+    const v = words[i];
+    h1 = Math.imul(h1 ^ v, 0x01000193);
+    h2 = Math.imul(h2 ^ (v + i), 0x5bd1e995);
+    h2 ^= h2 >>> 15;
+  }
+  return (h1 >>> 0).toString(16) + '-' + (h2 >>> 0).toString(16);
+}
+
+function meanColor(rgba, w, h) {
+  const gx = Math.min(24, w), gy = Math.min(24, h);
+  const sum = [0, 0, 0];
+  for (let j = 0; j < gy; j++) {
+    const y = Math.floor((j + 0.5) * h / gy);
+    for (let i = 0; i < gx; i++) {
+      const x = Math.floor((i + 0.5) * w / gx);
+      const k = (y * w + x) * 4, a = rgba[k + 3] / 255;
+      sum[0] += rgba[k] * a + 255 * (1 - a);
+      sum[1] += rgba[k + 1] * a + 255 * (1 - a);
+      sum[2] += rgba[k + 2] * a + 255 * (1 - a);
+    }
+  }
+  const n = gx * gy;
+  return [sum[0] / n, sum[1] / n, sum[2] / n];
+}
+
+function dhash(rgba, w, h) {
+  const cells = new Float64Array(72);
+  for (let cy = 0; cy < 8; cy++) {
+    const y0 = Math.floor(cy * h / 8), y1 = Math.max(y0 + 1, Math.floor((cy + 1) * h / 8));
+    for (let cx = 0; cx < 9; cx++) {
+      const x0 = Math.floor(cx * w / 9), x1 = Math.max(x0 + 1, Math.floor((cx + 1) * w / 9));
+      const sy = Math.max(1, Math.floor((y1 - y0) / 12)), sx = Math.max(1, Math.floor((x1 - x0) / 12));
+      let sum = 0, n = 0;
+      for (let y = y0; y < y1 && y < h; y += sy) {
+        for (let x = x0; x < x1 && x < w; x += sx) {
+          const k = (y * w + x) * 4, a = rgba[k + 3] / 255;
+          const r = rgba[k] * a + 255 * (1 - a), g = rgba[k + 1] * a + 255 * (1 - a), b = rgba[k + 2] * a + 255 * (1 - a);
+          sum += 0.299 * r + 0.587 * g + 0.114 * b;
+          n++;
+        }
+      }
+      cells[cy * 9 + cx] = n ? sum / n : 0;
+    }
+  }
+  let lo = 0, hi = 0, bit = 0;
+  for (let cy = 0; cy < 8; cy++) {
+    for (let cx = 0; cx < 8; cx++, bit++) {
+      if (cells[cy * 9 + cx] < cells[cy * 9 + cx + 1]) {
+        if (bit < 32) lo |= 1 << bit;
+        else hi |= 1 << (bit - 32);
+      }
+    }
+  }
+  let min = Infinity, max = -Infinity;
+  for (const c of cells) {
+    if (c < min) min = c;
+    if (c > max) max = c;
+  }
+  return { lo, hi, flat: max - min < FLAT_RANGE };
+}
+
+function makeThumb(rgba, w, h) {
+  const scale = Math.min(1, THUMB_PX / Math.max(w, h));
+  const tw = Math.max(1, Math.round(w * scale)), th = Math.max(1, Math.round(h * scale));
+  const data = new Uint8ClampedArray(tw * th * 4);
+  for (let ty = 0; ty < th; ty++) {
+    const sy = Math.min(h - 1, Math.floor((ty + 0.5) * h / th));
+    for (let tx = 0; tx < tw; tx++) {
+      const sx = Math.min(w - 1, Math.floor((tx + 0.5) * w / tw));
+      const k = (sy * w + sx) * 4, a = rgba[k + 3] / 255, o = (ty * tw + tx) * 4;
+      data[o] = rgba[k] * a + 255 * (1 - a);
+      data[o + 1] = rgba[k + 1] * a + 255 * (1 - a);
+      data[o + 2] = rgba[k + 2] * a + 255 * (1 - a);
+      data[o + 3] = 255;
+    }
+  }
+  return { w: tw, h: th, data };
+}
+
+function popcount32(x) {
+  x = x >>> 0;
+  x = x - ((x >>> 1) & 0x55555555);
+  x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+  return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
+}
+
+function matchKind(a, b, lim) {
+  if (a.exact === b.exact) return 'exact';
+  if (a.small || b.small || a.flat || b.flat) return null;
+  if (Math.abs(a.ar / b.ar - 1) > ASPECT_TOLERANCE) return null;
+  if (popcount32(a.lo ^ b.lo) + popcount32(a.hi ^ b.hi) > lim.hamming) return null;
+  const color = Math.abs(a.mean[0] - b.mean[0]) + Math.abs(a.mean[1] - b.mean[1]) + Math.abs(a.mean[2] - b.mean[2]);
+  return color <= lim.color ? 'similar' : null;
+}
+
+async function matchImages(result) {
+  progress('Matching images...');
+  await tick();
+  const inst = result.instances, n = inst.length, lim = MATCH_LIMITS[result.opts.strictness];
+  const parent = new Int32Array(n);
+  for (let i = 0; i < n; i++) parent[i] = i;
+  const find = (x) => {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  };
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (inst[i].file === inst[j].file) continue;
+      const kind = matchKind(inst[i], inst[j], lim);
+      if (!kind) continue;
+      parent[find(i)] = find(j);
+      for (const k of [i, j]) {
+        inst[k].linked = true;
+        if (kind === 'exact') inst[k].exactLink = true;
+      }
+    }
+    if (i % 200 === 199) await tick();
+  }
+  const groups = new Map();
+  for (let i = 0; i < n; i++) {
+    if (!inst[i].linked) continue;
+    const root = find(i);
+    if (!groups.has(root)) groups.set(root, []);
+    groups.get(root).push(i);
+  }
+  result.groups = [...groups.values()];
+  result.groups.forEach((members, g) => members.forEach((i) => { inst[i].group = g; }));
+}
+
+// Formatting-tolerant sub-keys per token: letters/digits runs and single symbols, so spacing, quote/dash/ligature
+// variants, bullets and words hyphenated across a line break do not count as differences.
+function formatSubKeys(tokens, caseSensitive) {
+  const subs = tokens.map((tok, i) => {
+    if (/^[-*\u2013\u2014]$/.test(tok.t) && (i === 0 || tok.br || tokens[i - 1].page !== tok.page)) return [];
+    let s = tok.t.normalize('NFKC')
+      .replace(/[\u2018\u2019\u201A\u201B\u2032\u0060\u00B4]/g, "'")
+      .replace(/[\u201C\u201D\u201E\u201F\u2033\u00AB\u00BB]/g, '"')
+      .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-')
+      .replace(/[\u2022\u2023\u2043\u25AA\u25AB\u25CF\u25E6\u00B7\u2219\u25A0\u25A1\uF0B7\u00AD]/g, '');
+    if (!caseSensitive) s = s.toLowerCase();
+    return s.match(/[\p{L}\p{M}]+|\p{N}+|[^\s\p{L}\p{M}\p{N}]/gu) || [];
+  });
+  for (let i = 0; i + 1 < subs.length; i++) {
+    const cur = subs[i], next = subs[i + 1];
+    if (cur.length >= 2 && cur[cur.length - 1] === '-' && tokens[i + 1].br && next.length && /^[\p{L}]/u.test(next[0]) && /[\p{L}]$/u.test(cur[cur.length - 2])) {
+      cur.pop();
+      cur[cur.length - 1] += next.shift();
+    }
+  }
+  return subs;
+}
+
+function diffMarks(ka, kb) {
+  const ma = new Uint8Array(ka.length), mb = new Uint8Array(kb.length);
+  const changes = Diff.diffArrays(ka, kb, { maxEditLength: MAX_EDIT });
+  if (!changes) {
+    const setA = new Set(ka), setB = new Set(kb);
+    for (let t = 0; t < ma.length; t++) ma[t] = setB.has(ka[t]) ? 1 : 0;
+    for (let t = 0; t < mb.length; t++) mb[t] = setA.has(kb[t]) ? 1 : 0;
+    return { ma, mb, approx: true };
+  }
+  let i = 0, j = 0;
+  for (const ch of changes) {
+    const n = ch.value.length;
+    if (ch.added) j += n;
+    else if (ch.removed) i += n;
+    else {
+      ma.fill(1, i, i + n);
+      mb.fill(1, j, j + n);
+      i += n;
+      j += n;
+    }
+  }
+  return { ma, mb, approx: false };
+}
+
+// Unmatched passages of at least MOVE_RUN sub-keys that occur unmatched in the other file only moved.
+const MOVE_RUN = 4;
+function markMoved(ka, ma, kb, mb) {
+  const grams = (k, m) => {
+    const set = new Set();
+    for (let i = 0; i + MOVE_RUN <= k.length; i++) {
+      let ok = true;
+      for (let d = 0; d < MOVE_RUN; d++) if (m[i + d]) { ok = false; break; }
+      if (ok) set.add(k.slice(i, i + MOVE_RUN).join('\u0001'));
+    }
+    return set;
+  };
+  const ga = grams(ka, ma), gb = grams(kb, mb);
+  const apply = (k, m, other) => {
+    const hit = [];
+    for (let i = 0; i + MOVE_RUN <= k.length; i++) {
+      let ok = true;
+      for (let d = 0; d < MOVE_RUN; d++) if (m[i + d]) { ok = false; break; }
+      if (ok && other.has(k.slice(i, i + MOVE_RUN).join('\u0001'))) hit.push(i);
+    }
+    for (const i of hit) m.fill(1, i, i + MOVE_RUN);
+  };
+  apply(ka, ma, gb);
+  apply(kb, mb, ga);
+  // Short leftovers (up to 3 keys) at the edge of a moved passage: the diff can pair a repeated word with the
+  // wrong copy. Such a leftover counts as moved when a 5-key phrase around it occurs in the other file.
+  const CONTEXT = 5;
+  const fix = (k, m, other) => {
+    const set = new Set();
+    for (let i = 0; i + CONTEXT <= other.length; i++) set.add(other.slice(i, i + CONTEXT).join('\u0001'));
+    let i = 0;
+    while (i < k.length) {
+      if (m[i]) { i++; continue; }
+      let j = i;
+      while (j < k.length && !m[j]) j++;
+      if (j - i <= 3) {
+        let ok = true;
+        for (let p = i; p < j && ok; p++) {
+          ok = false;
+          for (let s = Math.max(0, p - CONTEXT + 1); s <= p && s + CONTEXT <= k.length && !ok; s++) {
+            if (set.has(k.slice(s, s + CONTEXT).join('\u0001'))) ok = true;
+          }
+        }
+        if (ok) m.fill(1, i, j);
+      }
+      i = j;
+    }
+  };
+  fix(ka, ma, kb);
+  fix(kb, mb, ka);
+}
+
+function comparePair(a, b) {
+  let sa, sb, approx;
+  if (a.subs && b.subs) {
+    const flat = (subs) => {
+      const keys = [], owner = [];
+      subs.forEach((list, t) => { for (const k of list) { keys.push(k); owner.push(t); } });
+      return { keys, owner };
+    };
+    const fa = flat(a.subs), fb = flat(b.subs);
+    const m = diffMarks(fa.keys, fb.keys);
+    approx = m.approx;
+    if (!approx) markMoved(fa.keys, m.ma, fb.keys, m.mb);
+    const back = (subs, f, marks) => {
+      const s = new Uint8Array(subs.length).fill(1);
+      for (let x = 0; x < marks.length; x++) if (!marks[x]) s[f.owner[x]] = 0;
+      return s;
+    };
+    sa = back(a.subs, fa, m.ma);
+    sb = back(b.subs, fb, m.mb);
+  } else {
+    const m = diffMarks(a.keys, b.keys);
+    sa = m.ma; sb = m.mb; approx = m.approx;
+  }
+  const total = sa.length + sb.length;
+  const shared = countOf(sa, 1) + countOf(sb, 1);
+  return { a: a.index, b: b.index, approx, sa, sb, sim: total ? shared / total : 0 };
+}
+
+async function compareText(result) {
+  const files = result.files;
+  for (const f of files) {
+    f.keys = f.tokens.map((tok) => (result.opts.caseSensitive ? tok.t : tok.t.toLowerCase()));
+    f.subs = result.opts.ignoreFormatting ? formatSubKeys(f.tokens, result.opts.caseSensitive) : null;
+    f.common = new Uint8Array(f.tokens.length);
+    f.status = new Uint8Array(f.tokens.length);
+  }
+  const withText = files.filter((f) => f.tokens.length > 0);
+  for (let i = 0; i < withText.length; i++) {
+    for (let j = i + 1; j < withText.length; j++) {
+      const a = withText[i], b = withText[j];
+      progress(`Comparing text: ${a.name} vs ${b.name}`);
+      await tick();
+      const pair = comparePair(a, b);
+      result.pairs.push(pair);
+      for (let t = 0; t < pair.sa.length; t++) a.common[t] += pair.sa[t];
+      for (let t = 0; t < pair.sb.length; t++) b.common[t] += pair.sb[t];
+    }
+  }
+  const N = withText.length;
+  for (const f of withText) {
+    for (let t = 0; t < f.tokens.length; t++) {
+      const k = f.common[t];
+      if (N < 2 || k === N - 1) f.status[t] = 0;
+      else if (k === 0) f.status[t] = 2;
+      else f.status[t] = 1;
+    }
+  }
+}
+
+function renderResults() {
+  const a = app.analysis;
+  el('fileSummary').innerHTML = fileTableHtml(a);
+  el('textNotice').textContent = textNoticeText(a);
+  el('matrix').innerHTML = matrixHtml(a);
+  const withText = a.files.filter((f) => f.tokens.length > 0);
+  el('pairPicker').hidden = withText.length === 0;
+  el('pairView').hidden = withText.length === 0;
+  if (withText.length > 0) {
+    const options = a.files.map((f) => `<option value="${f.index}">${f.index + 1}. ${esc(f.name)}${f.tokens.length ? '' : ' (no text)'}</option>`).join('');
+    el('pairA').innerHTML = options;
+    el('pairB').innerHTML = options;
+    const order = [...withText, ...a.files.filter((f) => f.tokens.length === 0)];
+    el('pairA').value = String(order[0].index);
+    el('pairB').value = String(order[1].index);
+    renderPair();
+  }
+  el('imageGroups').innerHTML = groupsHtml(a);
+  el('mergedLink').hidden = true;
+  el('mergeStatus').textContent = '';
+  el('results').hidden = false;
+}
+
+function fileTableHtml(a) {
+  const rows = a.files.map((f, i) => `<tr><td class="num">${i + 1}</td><td>${esc(f.name)}</td><td class="num">${f.pages}${f.skippedPages.length ? ` <span class="muted">(not fully read: page ${f.skippedPages.join(', ')})</span>` : ''}</td><td class="num">${f.tokens.length}</td><td class="num">${countOf(f.status, 2)}</td><td class="num">${countOf(f.status, 1)}</td><td class="num">${f.placements.length}</td><td class="num">${f.matched}</td><td class="num">${f.unmatched}</td><td class="num">${f.unreadable}</td><td class="num">${f.masks}</td></tr>`).join('');
+  return `<table><thead><tr><th class="num">#</th><th>File</th><th class="num">Pages</th><th class="num">Words</th><th class="num">Unique words</th><th class="num">Partly shared words</th><th class="num">Images</th><th class="num">Matched</th><th class="num">Unmatched</th><th class="num">Unreadable</th><th class="num">Masks skipped</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function textNoticeText(a) {
+  const withText = a.files.filter((f) => f.tokens.length > 0).length;
+  if (withText < 2) return 'Text comparison needs at least two files with a text layer. Scanned pages have no text layer and are compared by image only (no OCR).';
+  const approx = a.pairs.some((p) => p.approx);
+  return 'Words are compared in content-stream order.' + (approx ? ' * = the pair differs too much for exact alignment, so its value is approximate.' : '');
+}
+
+function matrixHtml(a) {
+  if (a.pairs.length === 0) return '<p class="muted">Not computed: at least two files need a text layer.</p>';
+  const byKey = new Map(a.pairs.map((p) => [p.a * 100 + p.b, p]));
+  const head = a.files.map((f, j) => `<th title="${esc(f.name)}">${j + 1}</th>`).join('');
+  const rows = a.files.map((fi, i) => {
+    const cells = a.files.map((fj, j) => {
+      if (i === j) return '<td class="muted">-</td>';
+      const p = byKey.get(Math.min(i, j) * 100 + Math.max(i, j));
+      if (!p) return '<td class="muted">no text</td>';
+      return `<td style="background: hsl(140, 55%, ${95 - 40 * p.sim}%)">${pct(p.sim)}${p.approx ? '*' : ''}</td>`;
+    }).join('');
+    return `<tr><th>${i + 1}. ${esc(fi.name)}</th>${cells}</tr>`;
+  }).join('');
+  return `<table class="matrix"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderPair() {
+  const a = app.analysis;
+  if (!a) return;
+  const i = Number(el('pairA').value), j = Number(el('pairB').value);
+  if (i === j) {
+    el('titleA').textContent = 'Choose two different files';
+    el('titleB').textContent = '';
+    el('textA').innerHTML = '';
+    el('textB').innerHTML = '';
+    return;
+  }
+  const fa = a.files[i], fb = a.files[j];
+  // A file with no text has no pair entry, so none of the other file's words are shared with it.
+  const pair = a.pairs.find((p) => (p.a === i && p.b === j) || (p.a === j && p.b === i));
+  const sharedA = pair ? (pair.a === i ? pair.sa : pair.sb) : new Uint8Array(fa.tokens.length);
+  const sharedB = pair ? (pair.a === i ? pair.sb : pair.sa) : new Uint8Array(fb.tokens.length);
+  const note = pair && pair.approx ? ' (approximate)' : '';
+  el('titleA').textContent = fa.tokens.length ? `${fa.name}: ${countOf(sharedA, 0)} word(s) not in ${fb.name}${note}` : `${fa.name}: no text layer`;
+  el('titleB').textContent = fb.tokens.length ? `${fb.name}: ${countOf(sharedB, 0)} word(s) not in ${fa.name}${note}` : `${fb.name}: no text layer`;
+  el('textA').innerHTML = fa.tokens.length ? runsHtml(fa.tokens, sharedA, 'del') : '<span class="muted">No text layer in this file.</span>';
+  el('textB').innerHTML = fb.tokens.length ? runsHtml(fb.tokens, sharedB, 'ins') : '<span class="muted">No text layer in this file.</span>';
+}
+
+function runsHtml(tokens, shared, uniqueClass) {
+  const out = [];
+  let run = null, runShared = true, page = -1;
+  const flush = () => {
+    if (run === null) return;
+    out.push((runShared ? esc(run) : `<span class="${uniqueClass}">${esc(run)}</span>`) + ' ');
+    run = null;
+  };
+  tokens.forEach((tok, t) => {
+    if (tok.page !== page) {
+      flush();
+      out.push(`<div class="pageMark">Page ${tok.page + 1}</div>`);
+      page = tok.page;
+    } else if (tok.br) {
+      flush();
+      out.push('<br>');
+    }
+    const s = shared[t] === 1;
+    if (run !== null && s !== runShared) flush();
+    run = run === null ? tok.t : run + ' ' + tok.t;
+    runShared = s;
+  });
+  flush();
+  return out.join('');
+}
+
+const thumbUrls = new WeakMap();
+function thumbUrl(thumb) {
+  if (!thumbUrls.has(thumb)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = thumb.w;
+    canvas.height = thumb.h;
+    canvas.getContext('2d').putImageData(new ImageData(thumb.data, thumb.w, thumb.h), 0, 0);
+    thumbUrls.set(thumb, canvas.toDataURL('image/png'));
+  }
+  return thumbUrls.get(thumb);
+}
+
+function groupsHtml(a) {
+  if (a.groups.length === 0) return '<p class="muted">No image appears in more than one file.</p>';
+  return a.groups.map((members, g) => {
+    const byFile = new Map();
+    for (const idx of members) {
+      const ins = a.instances[idx];
+      if (!byFile.has(ins.file)) byFile.set(ins.file, []);
+      byFile.get(ins.file).push(ins);
+    }
+    const rep = a.instances[members[0]];
+    const items = [...byFile.keys()].sort((x, y) => x - y).map((fi) => {
+      const list = byFile.get(fi).map((ins) => `page ${ins.page + 1} (${ins.exactLink ? 'exact' : 'similar'}, ${ins.w} &times; ${ins.h} px)`);
+      return `<li><strong>${esc(a.files[fi].name)}</strong>: ${list.join(', ')}</li>`;
+    }).join('');
+    return `<div class="group"><img alt="" src="${thumbUrl(rep.thumb)}"><div><strong>Shared image ${g + 1}</strong> <span class="muted">found in ${byFile.size} file(s)</span><ul>${items}</ul></div></div>`;
+  }).join('');
+}
+
+function tokenBox(tok) {
+  const c = Math.cos(tok.a), s = Math.sin(tok.a);
+  const len = Math.max(tok.len, tok.fs * 0.3);
+  const up = 0.78 * tok.fs, down = 0.22 * tok.fs;
+  const xs = [tok.x + s * down, tok.x - s * up, tok.x + c * len + s * down, tok.x + c * len - s * up];
+  const ys = [tok.y - c * down, tok.y + c * up, tok.y + s * len - c * down, tok.y + s * len + c * up];
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+function bucketIdx(items, pages) {
+  const buckets = Array.from({ length: pages }, () => []);
+  items.forEach((item, k) => {
+    if (item.page < pages) buckets[item.page].push(k);
+  });
+  return buckets;
+}
+
+function winAnsi(s) {
+  return String(s).normalize('NFKC').replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
+}
+
+function wrapText(font, text, size, maxWidth) {
+  const lines = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const candidate = line ? line + ' ' + word : word;
+    if (line && font.widthOfTextAtSize(candidate, size) > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function writeSummary(out, fonts, analysis, excluded) {
+  const { rgb } = PDFLib;
+  const W = 612, H = 792, M = 50;
+  let page = null, y = 0;
+  const newPage = () => {
+    page = out.addPage([W, H]);
+    y = H - M;
+  };
+  const write = (text, size, font, indent, after) => {
+    for (const line of wrapText(font, winAnsi(text), size, W - 2 * M - indent)) {
+      if (!page || y - size < M) newPage();
+      page.drawText(line, { x: M + indent, y: y - size, size, font, color: rgb(0.1, 0.1, 0.1) });
+      y -= size * 1.35;
+    }
+    y -= after;
+  };
+  const F = fonts.regular, B = fonts.bold;
+  newPage();
+  write('PDF comparison report', 18, B, 0, 6);
+  write(`Generated ${new Date().toLocaleString()}`, 9, F, 0, 6);
+  write(`Image matching: ${analysis.opts.strictness}. Text comparison: ${analysis.opts.caseSensitive ? 'case-sensitive' : 'case-insensitive'}${analysis.opts.ignoreFormatting ? ', formatting-only differences (spacing, quote/dash variants, hyphenation, moved passages) ignored' : ''}.`, 10, F, 0, 10);
+  write('Files, in merged order', 12, B, 0, 3);
+  analysis.files.forEach((f, i) => {
+    const skipped = f.skippedPages.length ? `; not fully read: page ${f.skippedPages.join(', ')}` : '';
+    write(`${i + 1}. ${f.name}: ${f.pages} page(s), ${f.tokens.length} word(s), ${f.placements.length} readable image(s)${skipped}`, 10, F, 12, 2);
+  });
+  for (const item of excluded) write(`Not merged: ${item}`, 10, F, 12, 2);
+  write('Text similarity', 12, B, 0, 3);
+  if (analysis.pairs.length === 0) write('Not computed: fewer than two files contain text.', 10, F, 12, 2);
+  for (const p of analysis.pairs) {
+    const fa = analysis.files[p.a], fb = analysis.files[p.b];
+    write(`${fa.name} vs ${fb.name}: ${pct(p.sim)}${p.approx ? ' (approximate)' : ''}`, 10, F, 12, 2);
+  }
+  const totals = { matched: 0, unmatched: 0, unreadable: 0, masks: 0 };
+  for (const f of analysis.files) {
+    totals.matched += f.matched;
+    totals.unmatched += f.unmatched;
+    totals.unreadable += f.unreadable;
+    totals.masks += f.masks;
+  }
+  write('Similar images', 12, B, 0, 3);
+  write(`${analysis.groups.length} group(s) of images appear in more than one file. Placements: ${totals.matched} matched, ${totals.unmatched} unmatched, ${totals.unreadable} unreadable, ${totals.masks} image mask(s) skipped.`, 10, F, 12, 8);
+  write('Legend', 12, B, 0, 3);
+  write('Red highlight: word not found in the other file(s) at this point of the comparison.', 10, F, 12, 2);
+  write('Orange highlight: word shared by some, but not all, of the files that contain text.', 10, F, 12, 2);
+  write('Green box: image that matches an image in another file (exact or similar).', 10, F, 12, 2);
+  write('Red box: image that matches no image in another file.', 10, F, 12, 8);
+  write('Notes', 12, B, 0, 3);
+  write('Each page that follows is labeled with its file name and page number. Text is compared in content-stream order, so multi-column pages can interleave. Scanned pages have no text layer and are compared by image only (no OCR). Highlight boxes are approximate, and rotated text uses its bounding box.', 10, F, 12, 0);
+}
+
+function drawPageLabel(page, box, label, fonts) {
+  const { rgb } = PDFLib;
+  const size = 8;
+  const labelWidth = fonts.bold.widthOfTextAtSize(label, size) + 8;
+  page.drawRectangle({
+    x: box.x + 4, y: box.y + box.height - 16, width: labelWidth, height: 12,
+    color: rgb(1, 1, 1), opacity: 0.9, borderColor: rgb(0.4, 0.4, 0.4), borderWidth: 0.5
+  });
+  page.drawText(label, { x: box.x + 8, y: box.y + box.height - 12.5, size, font: fonts.bold, color: rgb(0.1, 0.1, 0.1) });
+}
+
+// Word status per page within each side-by-side group: 2 = on no other page of the group, 1 = on some but not all.
+function groupWordStatus(analysis, buckets) {
+  const status = new Map();
+  for (const group of analysis.alignment.groups) {
+    const pages = [];
+    group.cells.forEach((p, i) => {
+      if (p === null) return;
+      const fa = analysis.files[i], tok = buckets[i].tok[p] || [];
+      const st = new Uint8Array(tok.length);
+      status.set(`${i}:${p}`, { tok, st });
+      if (tok.length) pages.push({ index: i, keys: tok.map((t) => fa.keys[t]), subs: fa.subs ? tok.map((t) => fa.subs[t]) : null, common: new Uint8Array(tok.length), st });
+    });
+    for (let a = 0; a < pages.length; a++) {
+      for (let b = a + 1; b < pages.length; b++) {
+        const pair = comparePair(pages[a], pages[b]);
+        for (let t = 0; t < pair.sa.length; t++) pages[a].common[t] += pair.sa[t];
+        for (let t = 0; t < pair.sb.length; t++) pages[b].common[t] += pair.sb[t];
+      }
+    }
+    if (pages.length < 2) {
+      if (group.cells.length > 1) for (const pg of pages) pg.st.fill(2);
+      continue;
+    }
+    for (const pg of pages) for (let t = 0; t < pg.st.length; t++) pg.st[t] = pg.common[t] === 0 ? 2 : pg.common[t] < pages.length - 1 ? 1 : 0;
+  }
+  const lookup = (i, p) => {
+    const entry = status.get(`${i}:${p}`);
+    if (!entry) return () => 0;
+    const pos = new Map(entry.tok.map((t, k) => [t, k]));
+    return (t) => (pos.has(t) ? entry.st[pos.get(t)] : 0);
+  };
+  lookup.count = (i, p) => {
+    const entry = status.get(`${i}:${p}`);
+    return entry ? entry.st.filter((s) => s).length : 0;
+  };
+  return lookup;
+}
+
+function standardCellInfo(analysis, buckets, wordsOf) {
+  const al = analysis.alignment;
+  const info = (i, group) => {
+    const fa = analysis.files[i], p = group.cells[i];
+    const role = i === al.ref ? ' (reference)' : '';
+    if (p === null) return { line1: fa.name + role, line2: group.ref === null ? (i === al.ref ? 'Not in the reference' : 'No similar page in this file') : 'No matching page found',
+      empty: group.ref === null ? (i === al.ref ? 'Not in reference' : 'No similar page') : 'No matching page' };
+    const words = wordsOf.count(i, p);
+    const images = buckets[i].pl[p].filter((k) => !analysis.instances[fa.placements[k].inst].linked).length;
+    const changes = `${words} highlighted word(s), ${images} unmatched image(s)`;
+    if (i === al.ref) return { line1: `${fa.name}${role} - page ${p + 1} of ${fa.pages}`, line2: changes };
+    const pair = group.ref === null ? null : al.targets[i].pairs.get(group.ref);
+    const how = pair ? `${pair.method}${pair.score !== null ? ' ' + pct(pair.score) : ''}` : 'not in reference';
+    return { line1: `${fa.name} - page ${p + 1} of ${fa.pages}`, line2: `${pair && pair.outOfOrder ? 'OUT OF ORDER - ' : ''}${how}; ${changes}`, outOfOrder: !!(pair && pair.outOfOrder) };
+  };
+  return info;
+}
+
+function drawOverlays(page, fa, pageIdx, tokIdx, plIdx, analysis, fonts, label = true, statusOf = null) {
+  const { rgb } = PDFLib;
+  const box = page.getMediaBox();
+  if (label) drawPageLabel(page, box, winAnsi(`${fa.name} - page ${pageIdx + 1} of ${fa.pages}`), fonts);
+  for (const t of tokIdx) {
+    const s = statusOf ? statusOf(t) : fa.status[t];
+    if (!s) continue;
+    const r = tokenBox(fa.tokens[t]);
+    page.drawRectangle({
+      x: r.x, y: r.y, width: r.w, height: r.h,
+      color: rgb(...(s === 2 ? RED : ORANGE)), opacity: s === 2 ? 0.35 : 0.4
+    });
+  }
+  for (const k of plIdx) {
+    const pl = fa.placements[k];
+    const c = analysis.instances[pl.inst].linked ? GREEN : RED;
+    page.drawRectangle({
+      x: pl.rect.x, y: pl.rect.y, width: pl.rect.w, height: pl.rect.h,
+      color: rgb(...c), opacity: 0.12, borderColor: rgb(...c), borderWidth: 1.5, borderOpacity: 0.9
+    });
+  }
+}
+
+async function buildMergedPdf(analysis, files, layout = 'side') {
+  const { PDFDocument, StandardFonts } = PDFLib;
+  const excluded = [];
+  const sources = [];
+  for (let i = 0; i < files.length; i++) {
+    try {
+      sources.push({ index: i, doc: await PDFDocument.load(pdfBytes(files[i].buffer), { updateMetadata: false }) });
+    } catch (err) {
+      const encrypted = /encrypt/i.test(String(err && err.message));
+      excluded.push(`${files[i].name} (${encrypted ? 'encrypted' : describeError(err)})`);
+    }
+    await tick();
+  }
+  const out = await PDFDocument.create();
+  const fonts = {
+    regular: await out.embedFont(StandardFonts.Helvetica),
+    bold: await out.embedFont(StandardFonts.HelveticaBold)
+  };
+  if (analysis.mode === 'wiring') writeWiringSummary(out, fonts, analysis, excluded);
+  else writeSummary(out, fonts, analysis, excluded);
+  if (analysis.alignment) writeAlignmentSummary(out, fonts, analysis, layout);
+  if (layout === 'side' && analysis.alignment) {
+    if (analysis.mode === 'wiring') {
+      await buildSideBySide(out, fonts, analysis, sources,
+        (page, i, p) => drawWiringOverlays(page, analysis.files[i], p, fonts, analysis, false), wiringCellInfo(analysis));
+    } else {
+      const buckets = analysis.files.map((fa) => ({ tok: bucketIdx(fa.tokens, fa.pages), pl: bucketIdx(fa.placements, fa.pages) }));
+      const wordsOf = groupWordStatus(analysis, buckets);
+      await buildSideBySide(out, fonts, analysis, sources,
+        (page, i, p) => drawOverlays(page, analysis.files[i], p, buckets[i].tok[p], buckets[i].pl[p], analysis, fonts, false, wordsOf(i, p)),
+        standardCellInfo(analysis, buckets, wordsOf));
+    }
+    if (analysis.opts && analysis.opts.drawing) await appendDrawingOverlays(out, fonts, analysis);
+    el('mergeStatus').textContent = 'Saving merged PDF...';
+    await tick();
+    return out.save();
+  }
+  const firstPage = new Map();
+  for (const s of sources) {
+    const copies = await out.copyPages(s.doc, s.doc.getPageIndices());
+    firstPage.set(s.index, out.getPages().length);
+    copies.forEach((p) => out.addPage(p));
+    el('mergeStatus').textContent = `Building merged PDF: ${files[s.index].name}`;
+    await tick();
+  }
+  const pages = out.getPages();
+  for (const s of sources) {
+    const fa = analysis.files[s.index];
+    const base = firstPage.get(s.index);
+    const tokBuckets = analysis.mode === 'wiring' ? null : bucketIdx(fa.tokens, fa.pages);
+    const plBuckets = analysis.mode === 'wiring' ? null : bucketIdx(fa.placements, fa.pages);
+    for (let p = 0; p < fa.pages && base + p < pages.length; p++) {
+      if (analysis.mode === 'wiring') drawWiringOverlays(pages[base + p], fa, p, fonts, analysis);
+      else drawOverlays(pages[base + p], fa, p, tokBuckets[p], plBuckets[p], analysis, fonts);
+    }
+  }
+  if (analysis.opts && analysis.opts.drawing) await appendDrawingOverlays(out, fonts, analysis);
+  return out.save();
+}
+
+async function downloadMerged() {
+  if (!app.analysis || app.busy) return;
+  app.busy = true;
+  el('mergeBtn').disabled = true;
+  refreshFileUi();
+  el('mergeStatus').textContent = 'Building merged PDF...';
+  try {
+    const bytes = await buildMergedPdf(app.analysis, app.files, el('mergeLayout').value);
+    if (app.mergedUrl) URL.revokeObjectURL(app.mergedUrl);
+    app.mergedUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const link = el('mergedLink');
+    link.href = app.mergedUrl;
+    link.hidden = false;
+    link.click();
+    el('mergeStatus').textContent = `Merged PDF created (${(bytes.length / 1048576).toFixed(2)} MB).`;
+  } catch (err) {
+    console.error(err);
+    el('mergeStatus').textContent = 'Could not build the merged PDF: ' + describeError(err);
+  } finally {
+    app.busy = false;
+    el('mergeBtn').disabled = false;
+    refreshFileUi();
+  }
+}
+
+function init() {
+  const drop = el('drop');
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => e.preventDefault());
+  drop.addEventListener('dragenter', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    addFiles(Array.from(e.dataTransfer.files)).catch((err) => progress('Could not add files: ' + describeError(err)));
+  });
+  el('fileInput').addEventListener('change', (e) => {
+    const list = Array.from(e.target.files);
+    e.target.value = '';
+    addFiles(list).catch((err) => progress('Could not add files: ' + describeError(err)));
+  });
+  el('fileList').addEventListener('click', (e) => {
+    const button = e.target.closest('button[data-id]');
+    if (button) removeFile(Number(button.dataset.id));
+  });
+  el('compareBtn').addEventListener('click', runCompare);
+  el('cancelCompare').addEventListener('click', () => {
+    if (!app.comparingWiring) return;
+    app.cancelWiring = true;
+    el('cancelCompare').disabled = true;
+    progress('Cancelling wiring comparison...');
+  });
+  el('mergeBtn').addEventListener('click', downloadMerged);
+  initWiringViewer();
+  el('pairA').addEventListener('change', renderPair);
+  el('pairB').addEventListener('change', renderPair);
+  el('mode').addEventListener('change', () => {
+    const mode = el('mode').value, visual = mode === 'wiring' || mode === 'drawing';
+    el('standardOptions').hidden = visual;
+    el('wiringOptions').hidden = !visual;
+    el('drawingOptions').hidden = mode !== 'drawing';
+    el('wiringHelp').hidden = mode !== 'wiring';
+    // Drawing title blocks and revision tables carry changes, so they are compared by default.
+    if (visual) el('ignoreTitle').checked = mode === 'wiring';
+  });
+  refreshFileUi();
+}
+</script>
+<script src="align.js"></script><script src="wiring.js"></script><script src="drawing.js"></script>
+<script>init();</script>
+</body>
+</html>

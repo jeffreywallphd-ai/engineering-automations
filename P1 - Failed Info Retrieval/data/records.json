@@ -1,0 +1,98 @@
+[
+  {
+    "id": "FR-26014",
+    "product": "Asterion 48V Drive",
+    "component": "DC link capacitor",
+    "partNumber": "CAP-48-2200",
+    "date": "2026-03-18",
+    "failureDescription": "Intermittent DC bus undervoltage during high-load acceleration on a small set of bench units.",
+    "analysis": "The archived analysis records elevated capacitor ESR on two returned bench units. The report notes that the observation is correlational and does not establish a field failure mechanism.",
+    "testResults": "At 70 C, two of twelve sampled capacitors exceeded the internal ESR screening limit after 600 thermal cycles. Remaining samples passed the same test.",
+    "accessGroups": ["Reliability"],
+    "documents": [
+      { "id": "DOC-26014-FA", "title": "DC Link Bench Failure Analysis", "category": "Failure analysis", "description": "Inspection notes and measured capacitor ESR from returned synthetic bench units.", "body": "SYNTHETIC ENGINEERING RECORD\nRecord: FR-26014\nInspection found elevated ESR on two returned bench units. No physical bulging was observed. The analysis describes an observed association only; it does not determine root cause.\nPrepared for prototype demonstration." },
+      { "id": "DOC-26014-TR", "title": "Thermal Cycling Screening Report", "category": "Test report", "description": "ESR screening measurements before and after thermal cycling.", "body": "SYNTHETIC TEST REPORT\nTwelve capacitors were cycled for 600 cycles between the documented chamber limits. At 70 C, two samples exceeded the internal ESR screening limit; ten remained within the limit. Test fixture calibration was current at test time." },
+      { "id": "DOC-26014-DS", "title": "Drive DC Link Design Note", "category": "Design document", "description": "Synthetic design reference for the 48 V drive DC link assembly.", "body": "SYNTHETIC DESIGN DOCUMENT\nThe DC link assembly uses two parallel CAP-48-2200 positions. This document is a prototype reference and is not an approved production specification." }
+    ]
+  },
+  {
+    "id": "FR-26022",
+    "product": "Northstar Compact Pump",
+    "component": "Ceramic shaft seal",
+    "partNumber": "SEAL-C17",
+    "date": "2026-04-02",
+    "failureDescription": "Coolant seepage was observed near the pump seal after extended vibration testing.",
+    "analysis": "The inspection record describes a polished wear track on the stationary seal face. The report recommends additional alignment checks and does not assign a root cause.",
+    "testResults": "Three of eight pump assemblies showed trace seepage after 180 hours of vibration exposure; five assemblies had no visible leakage.",
+    "accessGroups": ["Validation"],
+    "documents": [
+      { "id": "DOC-26022-FA", "title": "Seal Inspection Record", "category": "Failure analysis", "description": "Visual inspection and dimensional notes from the synthetic pump test.", "body": "SYNTHETIC ENGINEERING RECORD\nA polished wear track was observed on the stationary face of the inspected seal. No crack was recorded. Alignment measurements were not repeated after disassembly; the record makes no root-cause determination." },
+      { "id": "DOC-26022-TR", "title": "Pump Vibration Endurance Report", "category": "Test report", "description": "Leak observations during the 180-hour vibration endurance sequence.", "body": "SYNTHETIC TEST REPORT\nThree of eight SEAL-C17 assemblies showed trace seepage at the post-test inspection. Five assemblies showed no visible leakage. Vibration was applied using the synthetic qualification profile in the test plan." },
+      { "id": "DOC-26022-TS", "title": "SEAL-C17 Technical Specification", "category": "Technical specification", "description": "Prototype material and dimensional requirements for the ceramic shaft seal.", "body": "SYNTHETIC TECHNICAL SPECIFICATION\nPart number SEAL-C17. Ceramic face material and nominal dimensions are defined for demonstration only. Verify controlled engineering sources before any real-world use." }
+    ]
+  },
+  {
+    "id": "FR-26031",
+    "product": "Meridian Solar Inverter",
+    "component": "Gate driver board",
+    "partNumber": "PCB-GD-104",
+    "date": "2026-04-21",
+    "failureDescription": "Inverter output shut down during rapid load transitions in a high-humidity chamber.",
+    "analysis": "The teardown log notes residue near one board connector. The record does not confirm whether the residue contributed to the shutdown.",
+    "testResults": "One of ten boards shut down during a 40-to-90 percent load step at 85 percent relative humidity; all ten completed the dry-room control sequence.",
+    "accessGroups": ["Reliability"],
+    "documents": [
+      { "id": "DOC-26031-FA", "title": "Gate Driver Teardown Log", "category": "Failure analysis", "description": "Teardown observations recorded after the humidity-chamber shutdown.", "body": "SYNTHETIC ENGINEERING RECORD\nResidue was noted near connector J4 on one board. No chemical identification was performed. The teardown log does not confirm that the residue caused the shutdown." },
+      { "id": "DOC-26031-TR", "title": "Humidity Load-Step Test Report", "category": "Test report", "description": "Results from humid and dry-room load-transition sequences.", "body": "SYNTHETIC TEST REPORT\nOne of ten boards shut down during the specified 40-to-90 percent load step at 85 percent relative humidity. All ten completed the dry-room control sequence. Repeat testing was proposed." },
+      { "id": "DOC-26031-HR", "title": "Inverter Shutdown History", "category": "Historical failure record", "description": "Earlier synthetic log entries for output interruptions on this inverter family.", "body": "SYNTHETIC HISTORICAL RECORD\nTwo earlier prototype logs note output interruptions during load transitions. Those records used different board revisions and test conditions and are not directly comparable." }
+    ]
+  },
+  {
+    "id": "FR-26038",
+    "product": "Cobalt Thermal Module",
+    "component": "Coolant quick connector",
+    "partNumber": "CON-QD-08",
+    "date": "2026-05-09",
+    "failureDescription": "A pressure decay was measured at the quick connector during a cold-start pressure hold.",
+    "analysis": "The review documents a nick on one connector seal and dimensional variation across the inspected lot. The record leaves the relationship between these observations open.",
+    "testResults": "Two of fifteen connectors exceeded the pressure-decay acceptance threshold at minus 20 C; all fifteen met the threshold at 23 C.",
+    "accessGroups": ["Validation"],
+    "documents": [
+      { "id": "DOC-26038-FA", "title": "Quick Connector Review", "category": "Failure analysis", "description": "Seal and connector measurements from the cold-start pressure investigation.", "body": "SYNTHETIC ENGINEERING RECORD\nA nick was documented on one seal. Dimensional variation was observed across the inspected lot. The report does not determine whether either observation produced the measured pressure decay." },
+      { "id": "DOC-26038-TR", "title": "Cold Pressure-Hold Test Report", "category": "Test report", "description": "Pressure-decay results at cold and room-temperature conditions.", "body": "SYNTHETIC TEST REPORT\nTwo of fifteen CON-QD-08 connectors exceeded the acceptance threshold at minus 20 C. All fifteen met the threshold at 23 C. The test used the prototype coolant surrogate." },
+      { "id": "DOC-26038-DS", "title": "Thermal Module Connector Layout", "category": "Design document", "description": "Synthetic connector interface drawing description and assembly notes.", "body": "SYNTHETIC DESIGN DOCUMENT\nThe module uses one CON-QD-08 inlet and one return connection. Assembly orientation and access clearances are described for prototype planning." }
+    ]
+  },
+  {
+    "id": "FR-26045",
+    "product": "Asterion 48V Drive",
+    "component": "Cooling fan bearing",
+    "partNumber": "FAN-BRG-22",
+    "date": "2026-05-27",
+    "failureDescription": "Fan speed briefly dropped below the monitoring threshold during dust-ingress testing.",
+    "analysis": "The service note records dust deposits around the fan hub and a bearing-noise increase on one unit. No causal conclusion was made.",
+    "testResults": "One of six fans recorded a 14 percent speed dip after 90 minutes in the dust chamber; five fans stayed within the monitoring band.",
+    "accessGroups": ["Reliability"],
+    "documents": [
+      { "id": "DOC-26045-FA", "title": "Fan Bearing Service Note", "category": "Failure analysis", "description": "Synthetic inspection observations from the fan speed-dip unit.", "body": "SYNTHETIC ENGINEERING RECORD\nDust deposits were observed around the fan hub. Bearing noise was higher on the inspected unit than the reference unit. The service note does not assign a root cause." },
+      { "id": "DOC-26045-TR", "title": "Dust Ingress Fan Test", "category": "Test report", "description": "Fan speed monitoring data from the dust-chamber sequence.", "body": "SYNTHETIC TEST REPORT\nOne of six fans recorded a 14 percent speed dip after 90 minutes. Five fans remained within the monitoring band. The unit was not retested after cleaning." },
+      { "id": "DOC-26045-TS", "title": "FAN-BRG-22 Component Specification", "category": "Technical specification", "description": "Synthetic monitoring limits and interface details for the fan bearing assembly.", "body": "SYNTHETIC TECHNICAL SPECIFICATION\nComponent FAN-BRG-22, used in the Asterion 48V Drive cooling assembly. Monitoring limits shown are demonstration values." }
+    ]
+  },
+  {
+    "id": "FR-26053",
+    "product": "Lumen Field Sensor",
+    "component": "Battery contact spring",
+    "partNumber": "SPRING-BT-06",
+    "date": "2026-06-11",
+    "failureDescription": "Sensor resets were recorded after repeated battery-compartment door cycling.",
+    "analysis": "The bench log notes inconsistent contact resistance in two assemblies after door cycling. The record recommends follow-up measurement and does not identify a root cause.",
+    "testResults": "Two of twelve assemblies reset during a 500-cycle door test; all twelve passed the initial contact-resistance check.",
+    "accessGroups": ["Validation"],
+    "documents": [
+      { "id": "DOC-26053-FA", "title": "Battery Contact Bench Log", "category": "Failure analysis", "description": "Contact-resistance observations following repeated enclosure cycling.", "body": "SYNTHETIC ENGINEERING RECORD\nTwo assemblies showed inconsistent contact resistance after repeated door cycling. The log recommends a follow-up measurement with the cover installed. No root cause was identified." },
+      { "id": "DOC-26053-TR", "title": "Battery Door Cycle Test", "category": "Test report", "description": "Reset counts and contact checks from the 500-cycle synthetic test.", "body": "SYNTHETIC TEST REPORT\nTwo of twelve assemblies reset during the 500-cycle door test. All twelve passed the initial contact-resistance check. Post-test resistance values are available in the attached synthetic test table." },
+      { "id": "DOC-26053-HR", "title": "Sensor Reset History", "category": "Historical failure record", "description": "Previous synthetic reset observations across two sensor prototypes.", "body": "SYNTHETIC HISTORICAL RECORD\nOne earlier prototype recorded a reset during a manual battery swap. The enclosure revision and spring part number differed from FR-26053." }
+    ]
+  }
+]

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Failure Records | P1</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <a class="brand brand-login" href="/" aria-label="P1 home">
+        <span class="brand-mark">P1</span>
+        <span><strong>Failure Records</strong><small>ENGINEERING KNOWLEDGE</small></span>
+      </a>
+      <div class="login-copy">
+        <p class="eyebrow">BA 5200 · FALL 2026</p>
+        <h1>Find the history.<br><span>Keep the evidence.</span></h1>
+        <p>Search synthetic engineering records, review original source documents, and keep every conclusion in human hands.</p>
+      </div>
+      <form id="loginForm" class="login-form">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" required value="engineer">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button class="button button-primary button-wide" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        <p class="form-error" id="loginError" role="alert"></p>
+      </form>
+      <p class="login-footnote">Local demo accounts are printed in the server terminal. No credentials or AI keys are stored in the project.</p>
+    </div>
+    <div class="login-art" aria-hidden="true">
+      <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+      <div class="art-center"><span class="art-dot"></span><span class="art-ring"></span><span class="art-label">RECORD<br>TRACEABILITY</span></div>
+      <div class="art-note note-one"><span class="mini-line"></span>Test reports <b>04</b></div>
+      <div class="art-note note-two"><span class="mini-dot"></span>Source linked</div>
+      <div class="art-note note-three"><span class="mini-line"></span>Failure history <b>12</b></div>
+      <div class="art-caption"><span class="status-pulse"></span> SYNTHETIC DATA ENVIRONMENT</div>
+    </div>
+  </div>
+
+  <div class="app-shell hidden" id="appShell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" data-nav="search">
+        <span class="brand-mark">P1</span>
+        <span><strong>Failure Records</strong><small>ENGINEERING KNOWLEDGE</small></span>
+      </a>
+      <div class="side-section">
+        <p class="side-label">WORKSPACE</p>
+        <button class="nav-item active" data-nav="search"><span class="nav-icon">⌕</span> Search records <kbd>/</kbd></button>
+        <button class="nav-item" data-nav="history"><span class="nav-icon">◷</span> Search history</button>
+      </div>
+      <div class="side-divider"></div>
+      <div class="side-section">
+        <p class="side-label">COLLECTIONS <span class="side-count">06</span></p>
+        <button class="collection-item" data-query="drive"><span class="collection-icon icon-blue">◈</span> Drive systems</button>
+        <button class="collection-item" data-query="pump"><span class="collection-icon icon-violet">◉</span> Fluid systems</button>
+        <button class="collection-item" data-query="sensor"><span class="collection-icon icon-amber">◌</span> Sensors & controls</button>
+      </div>
+      <div class="sidebar-bottom">
+        <div class="access-card">
+          <div class="access-icon">✓</div>
+          <div><strong>Access protected</strong><span>Permission-filtered results</span></div>
+        </div>
+        <div class="profile-row">
+          <div class="avatar" id="userAvatar">E</div>
+          <div class="profile-copy"><strong id="userName">Engineer</strong><span id="userRole">Engineering</span></div>
+          <button class="icon-button logout-button" id="logoutButton" aria-label="Sign out" title="Sign out">↗</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuButton" aria-label="Open navigation">☰</button>
+        <div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><strong id="breadcrumbCurrent">Search records</strong></div>
+        <div class="topbar-right">
+          <span class="environment-pill"><span></span> SYNTHETIC DATA</span>
+          <button class="icon-button help-button" id="aboutButton" aria-label="About this prototype" title="About this prototype">?</button>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">ENGINEERING KNOWLEDGE BASE <span class="heading-dot"></span> <span id="todayLabel">READ-ONLY PROTOTYPE</span></p>
+            <h1>Failure record search</h1>
+            <p class="heading-subtitle">Connect today's investigation with what the engineering archive has already recorded.</p>
+          </div>
+          <div class="heading-stat"><span class="stat-icon">▤</span><span><strong id="recordCount">—</strong><small>accessible records</small></span></div>
+        </section>
+
+        <section class="search-panel" aria-label="Search engineering records">
+          <div class="search-main">
+            <span class="search-icon">⌕</span>
+            <input id="searchInput" type="search" placeholder="Search a product, component, part number, or failure..." autocomplete="off">
+            <kbd class="search-shortcut">↵</kbd>
+            <button class="button button-primary search-button" id="searchButton">Search records <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="search-foot"><span>Try a part number, e.g. <button class="inline-query" data-query="CAP-48-2200">CAP-48-2200</button></span><span class="search-tip"><span>⌘</span> Search across analyses, tests & specifications</span></div>
+        </section>
+
+        <div class="workspace-grid">
+          <section class="results-column">
+            <div class="section-heading results-heading">
+              <div><h2 id="resultsTitle">Recent engineering records</h2><p id="resultsSubtitle">Search synthetic reports and linked source documents</p></div>
+              <div class="result-tools"><span id="resultCount" class="result-count"></span><button class="filter-button" id="sortButton" title="Sort by date">↓ <span>Newest</span></button></div>
+            </div>
+            <div class="results-list" id="resultsList" aria-live="polite">
+              <div class="loading-state"><span class="loader"></span> Loading records…</div>
+            </div>
+            <div class="empty-state hidden" id="emptyState">
+              <div class="empty-icon">⌕</div><h3>No matching records</h3><p>Try a product, component, part number, or a broader description.</p>
+              <button class="button button-secondary" id="clearSearchButton">Clear search</button>
+            </div>
+          </section>
+
+          <aside class="insights-column">
+            <section class="summary-card">
+              <div class="summary-header">
+                <div class="summary-title"><span class="spark-icon">✳</span><div><h2>Record digest</h2><span>ASSISTED RETRIEVAL</span></div></div>
+                <span class="mock-badge">MOCK AI</span>
+              </div>
+              <div class="summary-notice"><span>i</span><p>Extractive demo summary. Every statement links to a source; it does not determine root cause.</p></div>
+              <div class="summary-body" id="summaryBody">
+                <div class="summary-placeholder"><span class="placeholder-spark">✳</span><p>Search records to create a source-linked digest.</p></div>
+              </div>
+              <div class="summary-footer"><span class="human-icon">◉</span> ENGINEER REVIEW REQUIRED</div>
+            </section>
+            <section class="history-card">
+              <div class="history-heading"><div><h2>Recent searches</h2><p>Your private search activity</p></div><button class="text-button" data-nav="history">View all <span>→</span></button></div>
+              <div class="history-list" id="historyList"><div class="history-empty">Your searches will appear here.</div></div>
+            </section>
+            <div class="privacy-note"><span class="privacy-lock">⌑</span><p><strong>Protected by design</strong><br>Records are filtered by your access group. Search activity stays in this local session.</p></div>
+          </aside>
+        </div>
+        <footer class="page-footer"><span>BA 5200 · P1 FAILED PRODUCT INFORMATION RETRIEVAL</span><span>Prototype · Synthetic records only · Human decision-making required</span></footer>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="documentModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="document-modal">
+      <div class="modal-top">
+        <div class="modal-brand"><span class="doc-modal-icon">▤</span><span><strong>Source document</strong><small>READ-ONLY · SYNTHETIC</small></span></div>
+        <button class="icon-button modal-close" id="closeModalButton" aria-label="Close document">×</button>
+      </div>
+      <div class="modal-content" id="modalContent"><span class="loader"></span> Loading source…</div>
+      <div class="modal-footer"><span><span class="modal-lock">✓</span> Original source · access checked</span><button class="button button-secondary" id="doneModalButton">Done</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

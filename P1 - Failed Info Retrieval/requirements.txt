@@ -1,0 +1,58 @@
+P1 - FAILED PRODUCT INFORMATION RETRIEVAL
+PROJECT REQUIREMENTS
+BA 5200 - Fall 2026
+
+PURPOSE
+Provide a local prototype that helps engineers find historical synthetic
+product-failure records and inspect the source documents behind them.
+The application supports information retrieval only; engineers retain
+responsibility for all failure and root-cause decisions.
+
+RUNTIME REQUIREMENTS
+- Windows with Windows PowerShell 5.1 or later.
+	- powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\server.ps1
+- A modern browser with JavaScript enabled.
+- Local access to http://127.0.0.1:5080/ (or a configured local port).
+	- Open the browser and insert the randomly generated password from the command prompt. 
+- No Python, Node.js, database server, package installation, or internet
+  connection is required to run the application.
+- No external AI service, API key, or API credits may be used.
+
+FUNCTIONAL REQUIREMENTS
+- Authenticate users before allowing access to search, records, or documents.
+- Support an Engineer account with Reliability and Validation access groups,
+  and a read-only Reviewer account with Validation access.
+- Search by product name, component, part number, failure description, and
+  indexed document metadata.
+- Display matching record IDs, product/component, part number, date, failure
+  description, record category, and synthetic-data labels.
+- Provide access-checked links to source documents and a read-only document
+  viewer.
+- Show record analyses and test results without asserting unrecorded causes.
+- Provide search history scoped to the signed-in session.
+- Generate a deterministic, extractive digest whose factual statements each
+  link to their supporting source document.
+- Clearly label the digest as a mock/extractive service and require engineer
+  review; it must not determine or recommend a root cause.
+- Provide a responsive dashboard with search, organized results, digest,
+  search history, navigation, and document viewer.
+
+DATA REQUIREMENTS
+- Use fictional synthetic engineering information exclusively.
+- Include at least five records with record ID, product, component, part
+  number, date, failure description, engineering analysis, test results,
+  access group, and source-document references.
+- Include source documents representing failure analyses, test reports,
+  design documents, technical specifications, and historical failure records.
+- Label every sample record and source document SYNTHETIC.
+
+SECURITY AND PRIVACY REQUIREMENTS
+- Store no real, confidential, customer, supplier, or participant data.
+- Keep credentials out of source files; hash passwords and use protected
+  session cookies.
+- Enforce access-group permissions on both search results and document reads.
+- Treat retrieved document text as untrusted content and render it as text,
+  not executable markup or AI instructions.
+- Do not expose credentials or send records to external services.
+- Keep prototype accounts, sessions, and search history in memory; they are
+  cleared when the local server stops.
